@@ -3,108 +3,138 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Terminal · Trader Workstation</title>
+<title>Agents · Trader Workstation</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
 <style>
-:root{--bg:#000;--amber:#ffa028;--dim:#8a6a2c;--line:#2a2110;--head:#0b2a4a;--white:#f2f2f2;--green:#32d74b;--red:#ff453a;--blue:#4da3ff;--yellow:#ffd60a}
+:root{--bg:#080b12;--line:#1c2535;--line2:#3a4a66;--text:#d5deea;--dim:#5f6d84;--mid:#93a1b6;--or:#ff7a3d;--bl:#5aa7ff;--pk:#ff5c8a;--gr:#4be3a0;--yl:#ffd23f;--vi:#b08cff;--cy:#52d6e8}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{background:var(--bg);height:100%}
-body{color:var(--amber);font:12px/1.4 'JetBrains Mono',ui-monospace,Menlo,monospace;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+html{background:var(--bg)}
+body{color:var(--text);font:11.5px/1.45 'JetBrains Mono',ui-monospace,Menlo,monospace;padding:12px;min-height:100vh;
+  background:radial-gradient(60% 50% at 30% 20%,rgba(90,167,255,.07),transparent 70%),radial-gradient(50% 45% at 80% 70%,rgba(255,122,61,.05),transparent 70%),var(--bg)}
 a{color:inherit;text-decoration:none}
-.up{color:var(--green)}.dn{color:var(--red)}.w{color:var(--white)}.d{color:var(--dim)}.y{color:var(--yellow)}.b{color:var(--blue)}
-/* command line */
-#bar{display:flex;align-items:center;gap:8px;padding:5px 8px;border-bottom:1px solid var(--line);background:#050505}
-#bar .logo{background:var(--amber);color:#000;font-weight:800;padding:1px 7px}
-#cmd{flex:1;background:#000;border:1px solid var(--amber);color:var(--yellow);font:inherit;font-size:14px;font-weight:600;padding:4px 8px;text-transform:uppercase;outline:none;caret-color:var(--yellow)}
-#cmd::placeholder{color:var(--dim);text-transform:none;font-weight:400}
-#hint{color:var(--dim);white-space:nowrap}
-#clock{color:var(--white);white-space:nowrap}
-#keys{display:flex;gap:4px;padding:4px 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-#keys button,#keys a{font:inherit;font-size:11px;font-weight:600;border:0;padding:2px 9px;cursor:pointer;color:#000;background:var(--amber)}
-#keys .g{background:var(--green)}#keys .r{background:var(--red);color:#fff}#keys .bl{background:var(--blue)}#keys .y{background:var(--yellow);color:#000}
-#msg{color:var(--white);margin-left:auto;align-self:center;font-size:11px}
-/* panels */
-#grid{flex:1;display:grid;grid-template-columns:minmax(250px,.85fr) minmax(0,1.5fr) minmax(300px,1.15fr);grid-template-rows:1.15fr 1fr;gap:1px;background:var(--line);min-height:0}
-.p{background:var(--bg);display:flex;flex-direction:column;min-height:0;min-width:0}
-.p h2{font-size:11px;font-weight:600;background:var(--head);color:var(--white);padding:2px 8px;display:flex;justify-content:space-between;gap:8px;letter-spacing:.04em;white-space:nowrap;overflow:hidden}
-.p h2 span{color:#9fc6ee;font-weight:400}
-.body{flex:1;overflow:auto;padding:4px 8px;min-height:0}
-table{width:100%;border-collapse:collapse}
-td{padding:1px 4px 1px 0;white-space:nowrap;vertical-align:top}
-td.r{text-align:right}
-#mem th{font-weight:400;color:var(--dim);text-align:right;font-size:10px;padding-right:4px}#mem th:first-child{text-align:left}
-#mk td.d,#wl td.d{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis}
-tr.c{cursor:pointer}tr.c:hover td{background:#141006}tr.sel td{background:#1d1707}
-.sec-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
-.sec-h b{font-size:22px;color:var(--white)}.sec-h .px{font-size:22px;font-weight:800}
-#chart{height:150px;margin:4px 0}
-.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1px 14px}
-.kv div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dotted var(--line)}
-.kv span{color:var(--dim);white-space:nowrap}.kv b{white-space:nowrap}.kv b{color:var(--white);font-weight:400}
-.read{margin-top:5px;color:var(--white);white-space:normal;line-height:1.5}
-.read b{color:var(--yellow)}
-.tagp{display:inline-block;background:#efe3c2;color:#3b2a0e;font-weight:600;padding:0 6px;margin:0 2px;border-radius:2px;cursor:pointer;line-height:1.35;box-shadow:1px 2px 3px rgba(0,0,0,.8)}
-.tagp.mk{background:#8f8670;color:#1c1508}
-.wrap td{white-space:normal}
-.nw td:first-child{color:var(--dim);width:44px}.nw a:hover{color:var(--white)}.nw .src{color:var(--dim)}
-.sc{display:inline-block;min-width:26px;text-align:center;color:#000;background:var(--amber);font-weight:800}
-.sc.hi{background:var(--green)}
-.sub{color:var(--dim);margin:6px 0 2px;border-bottom:1px solid var(--line);font-size:10px;letter-spacing:.08em}
-#status{display:flex;gap:14px;padding:3px 8px;border-top:1px solid var(--line);background:#050505;font-size:11px;white-space:nowrap;overflow:hidden}
-#status b{color:var(--white);font-weight:400}
-::-webkit-scrollbar{width:6px;height:6px}::-webkit-scrollbar-thumb{background:#3a2c10}
-#help{display:none;position:fixed;inset:60px 0 auto 0;margin:auto;width:min(560px,92vw);background:#000;border:1px solid var(--amber);padding:12px 14px;z-index:9;box-shadow:0 0 0 9999px rgba(0,0,0,.6)}
-#help.on{display:block}#help td{padding:2px 10px 2px 0;white-space:normal}#help td:first-child{color:var(--yellow);white-space:nowrap}
-@media(max-width:1000px){body{height:auto;overflow:auto}#grid{grid-template-columns:1fr;grid-template-rows:none}.p{min-height:260px}}
+.up{color:var(--gr)}.dn{color:var(--pk)}.w{color:#fff}.d{color:var(--dim)}.m{color:var(--mid)}.y{color:var(--yl)}.o{color:var(--or)}.b{color:var(--bl)}
+/* header */
+.hdr{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.brand{background:var(--or);color:#120803;font-weight:800;padding:4px 10px 3px;line-height:1.15;letter-spacing:.06em}
+.brand small{display:block;font-size:8.5px;font-weight:600;letter-spacing:.14em;opacity:.75}
+.ttl{font-weight:800;letter-spacing:.1em;color:#fff}.ttl span{color:var(--or)}
+.ttl small{display:block;font-weight:400;color:var(--dim);letter-spacing:.06em;font-size:10px}
+.stats{margin-left:auto;display:flex;gap:22px;flex-wrap:wrap}
+.stats div{font-size:20px;font-weight:800;line-height:1.05;color:#fff}.stats div.up{color:var(--gr)}.stats div.o{color:var(--or)}
+.stats small{display:block;font-size:8.5px;font-weight:400;letter-spacing:.14em;color:var(--dim)}
+.cmdrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+#cmd{flex:1;min-width:220px;background:rgba(0,0,0,.35);border:1px solid var(--line2);color:var(--yl);font:inherit;font-size:13px;font-weight:600;padding:6px 10px;text-transform:uppercase;outline:none}
+#cmd:focus{border-color:var(--or)}#cmd::placeholder{color:var(--dim);text-transform:none;font-weight:400}
+.k{font:inherit;font-size:10px;font-weight:600;letter-spacing:.08em;background:transparent;color:var(--mid);border:1px solid var(--line2);padding:5px 9px;cursor:pointer;white-space:nowrap}
+.k:hover{color:#fff;border-color:var(--mid)}.k.go{background:var(--or);border-color:var(--or);color:#120803}.k.go:hover{color:#000}
+#clock{color:#fff;white-space:nowrap}#msg{color:var(--yl);font-size:10.5px;min-width:0}
+/* panels with corner brackets */
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.pn{position:relative;border:1px solid var(--line);padding:9px 11px 10px;min-width:0;display:flex;flex-direction:column;background-color:rgba(12,16,26,.82);
+  background-image:linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2));
+  background-repeat:no-repeat;background-origin:border-box;background-size:12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px;
+  background-position:left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:7px;white-space:nowrap;overflow:hidden;font-size:10px;letter-spacing:.1em}
+.ph i{font-style:normal;font-weight:800;color:#0a0d14;padding:0 5px;background:var(--k,var(--or))}
+.ph b{color:#fff}.ph span{color:var(--dim);letter-spacing:.04em}.ph .rt{margin-left:auto;color:var(--mid)}
+.c8{grid-column:span 8}.c4{grid-column:span 4}
+.scroll{overflow:auto;min-height:0;flex:1}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#2a3650}
+table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-align:top}
+[data-sym]{cursor:pointer}
+/* graph */
+#gwrap{position:relative;flex:1 1 auto;min-height:clamp(390px,52vh,580px)}
+#g{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#glist{position:absolute;left:0;top:0;width:176px;font-size:10.5px;background:linear-gradient(90deg,rgba(12,16,26,.9) 70%,transparent)}
+#glist div{display:flex;gap:6px;align-items:center;padding:1.5px 0;cursor:pointer;color:var(--mid)}
+#glist div:hover,#glist div.sel{color:#fff}#glist u{text-decoration:none;width:7px;height:7px;border-radius:50%;background:var(--c);flex:none}
+#glist div.work{color:#fff}#glist div.work u{box-shadow:0 0 0 3px rgba(255,255,255,.18),0 0 10px var(--c);animation:bl .5s infinite alternate}
+#glist em{font-style:normal;margin-left:auto;padding-right:16px;color:var(--or)}#glist .sep{height:7px;cursor:default}
+@keyframes bl{to{opacity:.35}}
+#gtip{position:absolute;display:none;pointer-events:none;max-width:320px;background:#0a0e17;border:1px solid var(--line2);padding:4px 7px;font-size:10.5px;z-index:3;color:#fff}
+.gfoot{display:flex;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:10px;color:var(--dim)}
+#gsel{color:var(--mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gsel b{color:var(--or)}#gcount{white-space:nowrap}
+/* stock on screen */
+.sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sec-h b{font-size:20px;color:#fff}.sec-h .px{font-size:20px;font-weight:800}
+#chart{height:150px;margin:5px 0}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:1px 14px;font-size:10.5px}.kv div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px dotted var(--line)}.kv span{color:var(--dim);white-space:nowrap}.kv b{font-weight:400;color:#fff;white-space:nowrap}
+.read{margin-top:6px;line-height:1.55}.read b{color:var(--yl);font-weight:600}
+.btns{display:flex;gap:6px;margin-top:auto;padding-top:8px;flex-wrap:wrap}
+/* pipeline + log */
+.bar{height:5px;background:#141b29;position:relative;margin:2px 0 7px}.bar s{position:absolute;inset:0 auto 0 0;background:var(--k,var(--or));transition:width .3s}
+#steps div{display:flex;gap:7px;padding:1.5px 0;white-space:nowrap;overflow:hidden;cursor:pointer}#steps u{text-decoration:none;color:var(--dim);flex:none}
+#steps .done u{color:var(--gr)}#steps .work u{color:var(--yl)}#steps .fail u{color:var(--pk)}#steps .work b{color:var(--yl)}
+#steps b{font-weight:400;color:var(--text);flex:none;width:116px}#steps span{color:var(--dim);overflow:hidden;text-overflow:ellipsis}#steps em{font-style:normal;margin-left:auto;color:var(--dim);flex:none}
+#log{font-size:10.5px;line-height:1.6}#log div{border-bottom:1px dotted #131a27}
+.tg{font-weight:600;color:var(--bl)}.tg.or{color:var(--or)}.tg.gr{color:var(--gr)}.tg.pk{color:var(--pk)}.tg.yl{color:var(--yl)}.tg.vi{color:var(--vi)}.tg.cy{color:var(--cy)}
+/* ideas */
+.idea{display:grid;grid-template-columns:12px 50px 1fr 26px;gap:8px;align-items:center;padding:3px 0;border-bottom:1px dotted var(--line);cursor:pointer}
+.idea:hover{background:rgba(255,255,255,.04)}.sb{height:7px;background:#141b29;position:relative}.sb s{position:absolute;inset:0 auto 0 0;background:var(--gr)}
+.idea .l2{grid-column:2/5;font-size:10px;color:var(--dim);margin-top:-2px}
+.strip{border-top:1px solid var(--line);margin-top:7px;padding-top:6px;font-size:10.5px;line-height:1.6}
+/* memory */
+.gauge{display:flex;gap:12px;align-items:center;margin-bottom:6px}.gauge svg{flex:none}.gauge .n{font-size:26px;font-weight:800;color:var(--or);line-height:1}
+.mrow{display:grid;grid-template-columns:1fr 64px 34px 46px;gap:8px;align-items:center;padding:2px 0;font-size:10.5px}.mrow .sb{height:6px}.mrow .sb s{background:var(--bl)}
+/* markets */
+#bars{display:flex;align-items:stretch;gap:3px;height:150px}
+#bars div{flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer}
+#bars .t,#bars .bt{flex:1;display:flex}#bars .t{align-items:flex-end;border-bottom:1px solid var(--line2)}#bars .bt{align-items:flex-start}
+#bars s{display:block;width:100%}#bars .bt s{background:var(--pk)}#bars .t s{background:var(--gr)}
+#bars small{font-size:8.5px;color:var(--mid);text-align:center;overflow:hidden;white-space:nowrap}#bars div.sel small{color:var(--or)}#bars div:hover small{color:#fff}
+/* wire */
+#news td:first-child{color:var(--dim);width:40px;white-space:nowrap}#news a:hover{color:#fff}#news .src{color:var(--dim)}
+#help{display:none;position:fixed;inset:70px 0 auto 0;margin:auto;width:min(600px,92vw);background:#0a0e17;border:1px solid var(--or);padding:14px 16px;z-index:9;box-shadow:0 0 0 9999px rgba(0,0,0,.6)}
+#help.on{display:block}#help td{padding:2px 12px 2px 0}#help td:first-child{color:var(--yl);white-space:nowrap}
+@media(max-width:1000px){.c8,.c4{grid-column:span 12}#glist{display:none}.stats{margin-left:0}}
 </style>
 </head>
 <body>
-<div id="bar">
-  <span class="logo">TW</span>
-  <input id="cmd" placeholder="Type a ticker and press Enter  (e.g. AAPL)   ·   HELP for commands" autocomplete="off" spellcheck="false" autofocus>
-  <span id="hint"></span>
-  <span id="clock">--:--:-- ET</span>
+<div class="hdr">
+  <div class="brand">TRADER WORKSTATION<small>RESEARCH AGENTS · LIVE</small></div>
+  <div class="ttl">AGENTS <span>+</span> MARKET <span>·</span> ON THIS MAC<small>prices · headlines · setups · memory · ideas · autopilot</small></div>
+  <div class="stats"><div><small>AGENTS</small><span id="stA">10</span></div><div><small>STOCKS</small><span id="stS">—</span></div><div><small>HEADLINES</small><span id="stH">—</span></div><div class="up"><small>IDEAS</small><span id="stI">—</span></div><div class="o"><small>REMEMBERED</small><span id="stM">—</span></div><div><small id="stVl">ACCOUNT</small><span id="stV">—</span></div></div>
 </div>
-<div id="keys">
-  <button data-cmd="HOME">HOME</button>
-  <button class="g" data-cmd="RUN">RUN RESEARCH</button>
-  <button class="y" data-cmd="NEWS">NEWS ON TICKER</button>
-  <button data-cmd="TOP">ALL NEWS</button>
-  <a class="bl" id="kWs" href="/">TRADE (WORKSTATION)</a>
-  <a class="bl" id="kQ" href="/quant">QUANT LAB</a>
-  <a class="bl" href="/pulse">MARKET PULSE</a>
-  <button id="kStr" data-cmd="STRINGS">STRINGS ON</button>
-  <button class="r" data-cmd="HELP">HELP</button>
-  <span id="msg"></span>
+<div class="cmdrow">
+  <input id="cmd" placeholder="Type a ticker and press Enter (e.g. AAPL) · HELP for commands" autocomplete="off" spellcheck="false" autofocus>
+  <button class="k go" data-cmd="RUN" id="kRun">▶ RUN THE AGENTS</button>
+  <a class="k" id="kWs" href="/">PLAN A TRADE</a><a class="k" id="kQ" href="/quant">QUANT LAB</a><a class="k" href="/pulse">MARKET PULSE</a><button class="k" data-cmd="HELP">HELP</button>
+  <span id="msg"></span><span id="clock" style="margin-left:auto">--:--:-- ET</span>
 </div>
-<div id="grid">
-  <div class="p"><h2>MARKETS &amp; MY STOCKS <span id="mkAge"></span></h2><div class="body"><table id="mk"></table><div class="sub">MY STOCKS</div><table id="wl"></table></div></div>
-  <div class="p"><h2><span id="secT" style="color:#fff;font-weight:600">SECURITY</span><span id="secAge"></span></h2><div class="body">
-    <div class="sec-h"><b id="sSym">—</b><span class="px" id="sPx">—</span><span id="sChg"></span><span class="d" id="sName"></span></div>
-    <div id="chart"></div><div class="kv" id="sKv"></div><div class="read" id="sRead"></div><div class="read" id="sRel" style="margin-top:4px"></div></div></div>
-  <div class="p"><h2>IDEAS FROM THE RESEARCH AGENTS <span id="idAge"></span></h2><div class="body"><table class="wrap" id="ideas"></table><div class="d" id="idNote" style="margin-top:4px;white-space:normal"></div><div class="sub">MEMORY · WHAT WORKED BEFORE</div><table id="mem"></table><div class="d" id="memNote" style="white-space:normal"></div></div></div>
-  <div class="p"><h2>MORNING BRIEF <span id="brAge"></span></h2><div class="body"><div class="read" id="brLine" style="margin:0 0 4px"></div><table class="wrap" id="brief"></table></div></div>
-  <div class="p"><h2><span id="nwT" style="color:#fff;font-weight:600">NEWS WIRE</span><span id="nwAge"></span></h2><div class="body"><table class="wrap nw" id="news"></table></div></div>
-  <div class="p"><h2>POSITIONS &amp; AUTOMATION <span id="acAge"></span></h2><div class="body"><table id="acct"></table><div class="sub">OPEN POSITIONS</div><table id="pos"></table><div class="sub">AUTOMATION</div><table class="wrap" id="auto"></table></div></div>
+<div class="grid">
+  <div class="pn c8"><div class="ph"><i>01</i><b>AGENT GRAPH</b><span>· who is working, and what flows between them</span><span class="rt" id="gState">idle</span></div>
+    <div id="gwrap"><canvas id="g"></canvas><div id="glist"></div><div id="gtip"></div></div>
+    <div class="gfoot"><span id="gsel">Click a glowing hub to see what that agent does · click a dot to look at that stock</span><span id="gcount"></span></div></div>
+  <div class="pn c4"><div class="ph" style="--k:var(--bl)"><i>02</i><b id="secT">STOCK ON SCREEN</b><span class="rt" id="secAge"></span></div>
+    <div class="sec-h"><b id="sSym">—</b><span class="px" id="sPx">—</span><span id="sChg"></span></div><div class="d" id="sName"></div>
+    <div id="chart"></div><div class="kv" id="sKv"></div><div class="read" id="sRead"></div>
+    <div class="btns"><a class="k go" id="bPlan" href="/">PLAN THIS TRADE</a><a class="k" id="bQ" href="/quant">3D QUANT</a><button class="k" data-cmd="ADD">+ MY STOCKS</button></div></div>
+
+  <div class="pn c4"><div class="ph"><i>03</i><b>PIPELINE</b><span>· the last run, step by step</span><span class="rt" id="pCount"></span></div>
+    <div class="bar"><s id="pBar" style="width:0"></s></div><div id="steps"></div><div class="d" id="pNote" style="margin-top:6px;font-size:10px"></div></div>
+  <div class="pn c4"><div class="ph" style="--k:var(--cy)"><i>04</i><b>LIVE LOG</b><span>· what the agents are doing</span></div><div class="scroll" style="max-height:250px"><div id="log"></div></div></div>
+  <div class="pn c4"><div class="ph" style="--k:var(--gr)"><i>05</i><b>IDEAS</b><span>· watched against live prices</span><span class="rt" id="idAge"></span></div>
+    <div class="scroll" style="max-height:190px"><div id="ideas"></div></div><div class="d" id="idNote" style="font-size:10px;margin-top:4px"></div><div class="strip" id="acct"></div></div>
+
+  <div class="pn c4"><div class="ph" style="--k:var(--pk)"><i>06</i><b>MEMORY</b><span>· what worked before</span><span class="rt" id="memAge"></span></div><div id="mem"></div></div>
+  <div class="pn c4"><div class="ph" style="--k:var(--yl)"><i>07</i><b>MARKETS</b><span>· today's move, % · click a bar</span><span class="rt" id="mkAge"></span></div><div id="bars"></div><div class="d" id="brLine" style="margin-top:8px;line-height:1.55"></div></div>
+  <div class="pn c4"><div class="ph" style="--k:var(--vi)"><i>08</i><b id="nwT">NEWS WIRE</b><span class="rt" id="nwAge"></span></div><div class="scroll" style="max-height:230px"><table id="news"></table></div></div>
 </div>
-<div id="status"><span id="stMkt">MARKET —</span><span id="stBrief"></span><span id="stAuto"></span><span id="stBroker"></span><span class="d" style="margin-left:auto">Prices are free and can be delayed · not advice</span></div>
+<div class="d" style="margin-top:8px;font-size:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span id="status"></span><span>Prices are free and can be delayed · research leads, not advice · trades are planned in the Workstation</span></div>
 <div id="help">
-  <div class="w" style="margin-bottom:6px">COMMANDS · type in the yellow box, press Enter · Esc closes</div>
+  <div class="w" style="margin-bottom:6px">COMMANDS · type in the box, press Enter · Esc closes</div>
   <table>
-    <tr><td>AAPL</td><td>Show a stock: price, chart, key facts and a plain read</td></tr>
+    <tr><td>AAPL</td><td>Put a stock on screen: price, chart, key facts and a plain read</td></tr>
     <tr><td>AAPL TRADE</td><td>Open it in the Workstation to plan and place a trade (also: T)</td></tr>
     <tr><td>AAPL QUANT</td><td>Open it in the Quant Lab 3D charts (also: Q)</td></tr>
-    <tr><td>NEWS</td><td>News wire for the stock on screen (also: N) · TOP = all news</td></tr>
-    <tr><td>RUN</td><td>Run the research agents now</td></tr>
+    <tr><td>RUN</td><td>Run the research agents now and watch them work</td></tr>
     <tr><td>1 … 9</td><td>Open idea number 1–9 in the Workstation trade plan</td></tr>
+    <tr><td>NEWS / TOP</td><td>News wire for the stock on screen / all news</td></tr>
     <tr><td>ADD / DEL</td><td>Add or remove the stock on screen from My Stocks</td></tr>
     <tr><td>HOME</td><td>Back to SPY and all news</td></tr>
-    <tr><td>STRINGS</td><td>Turn the strings on or off. Red = the same stock in another box · tan = stocks that move together · blue = moves the opposite way · yellow = whatever your pointer is on</td></tr>
   </table>
-  <div class="d" style="margin-top:8px">Everything refreshes on its own: prices every 15 s, news every 2 min, research each morning.</div>
+  <div class="d" style="margin-top:8px;line-height:1.55">The graph: orange hubs are the research agents, in the order they work. Dots around them are real things: your stocks, today's headlines, and every remembered idea (green made money, pink lost, grey never bought). A pulse on a line means something really happened: prices were checked, news was read, or an agent finished a step.</div>
 </div>
-<script src="/strings.js"></script>
 <script src="/terminal.js"></script>
 </body>
 </html>

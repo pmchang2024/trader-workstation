@@ -341,7 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edit.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
 
         let view = NSMenu(title: "View"); let viewItem = NSMenuItem(); viewItem.submenu = view; main.addItem(viewItem)
-        view.addItem(item("Terminal (home)", #selector(showTerminal), "t"))
+        view.addItem(item("Home (agents at work)", #selector(showTerminal), "t"))
         view.addItem(item("Workstation", #selector(showWorkstation), "1"))
         view.addItem(item("Market Pulse", #selector(showPulse), "2"))
         view.addItem(item("Quant Lab", #selector(showQuant), "3"))
