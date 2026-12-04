@@ -272,7 +272,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                     let a = NSAlert(); a.messageText = "Trader Workstation couldn't start"; a.informativeText = err; a.alertStyle = .critical
                     a.addButton(withTitle: "Quit"); a.runModal(); NSApp.terminate(nil); return
                 }
-                self.open("/", title: "Trader Workstation", frame: "WorkstationWindow")
+                self.open("/terminal", title: "Trader Workstation", frame: "WorkstationWindow")
             }
         }
     }
@@ -287,6 +287,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
     var current: PageWindow? { windows.first { $0.window == NSApp.keyWindow } ?? windows.last }
 
+    @objc func showTerminal() { if let c = current { c.load("/terminal") } else { open("/terminal", title: "Trader Workstation", frame: "WorkstationWindow") } }
     @objc func showWorkstation() { if let c = current { c.load("/") } else { open("/", title: "Trader Workstation", frame: "WorkstationWindow") } }
     @objc func showPulse() { if let c = current { c.load("/pulse") } else { open("/pulse", title: "Market Pulse", frame: "PulseWindow") } }
     @objc func newWorkstationWindow() { open("/", title: "Trader Workstation", frame: "WorkstationWindow2") }
@@ -309,7 +310,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
-    func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows v: Bool) -> Bool { if !v { showWorkstation() }; return true }
+    func applicationShouldHandleReopen(_ s: NSApplication, hasVisibleWindows v: Bool) -> Bool { if !v { showTerminal() }; return true }
     func applicationShouldTerminateAfterLastWindowClosed(_ s: NSApplication) -> Bool { false }
     func applicationWillTerminate(_ n: Notification) { server.stop() }
 
@@ -340,6 +341,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         edit.addItem(NSMenuItem(title: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a"))
 
         let view = NSMenu(title: "View"); let viewItem = NSMenuItem(); viewItem.submenu = view; main.addItem(viewItem)
+        view.addItem(item("Terminal (home)", #selector(showTerminal), "t"))
         view.addItem(item("Workstation", #selector(showWorkstation), "1"))
         view.addItem(item("Market Pulse", #selector(showPulse), "2"))
         view.addItem(item("Quant Lab", #selector(showQuant), "3"))

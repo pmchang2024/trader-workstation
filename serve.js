@@ -5,7 +5,8 @@ const FILES = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['ap
   '/pulse': ['pulse.html', 'text/html; charset=utf-8'], '/pulse.js': ['pulse.js', 'text/javascript; charset=utf-8'],
   '/glass.css': ['glass.css', 'text/css; charset=utf-8'], '/simple.js': ['simple.js', 'text/javascript; charset=utf-8'], '/broker-ui.js': ['broker-ui.js', 'text/javascript; charset=utf-8'], '/robinhood-ui.js': ['robinhood-ui.js', 'text/javascript; charset=utf-8'],
   '/agents-ui.js': ['agents-ui.js', 'text/javascript; charset=utf-8'],
-  '/quant': ['quant.html', 'text/html; charset=utf-8'], '/quant.js': ['quant.js', 'text/javascript; charset=utf-8'] };
+  '/quant': ['quant.html', 'text/html; charset=utf-8'], '/quant.js': ['quant.js', 'text/javascript; charset=utf-8'],
+  '/terminal': ['terminal.html', 'text/html; charset=utf-8'], '/terminal.js': ['terminal.js', 'text/javascript; charset=utf-8'], '/strings.js': ['strings.js', 'text/javascript; charset=utf-8'] };
 
 // ---------- news feeds (public RSS, read-only, cached 2 minutes) ----------
 const FEEDS = [

@@ -153,8 +153,9 @@
     $('#autoBtn').onclick = toggleAuto;
     $('#idBrief').onclick = ev => { const t = ev.target.closest('[data-sym]'); if (t && !ev.target.closest('a')) loadSymbol(t.dataset.sym); };
     $('#idBrief').addEventListener('toggle', ev => LS.set('brief.open', ev.target.open), true);
-    load().then(morningRun);
-    setInterval(() => { if (A.auto) tick(); }, 20000);
+    load().then(() => { const id = new URLSearchParams(location.search).get('idea'); if (id) loadIdea(id); return morningRun(); });
+    const beat = () => LS.set('auto.status', { on: A.auto, state: A.state, t: Date.now() }); beat();
+    setInterval(() => { if (A.auto) tick(); beat(); }, 20000);
     setInterval(morningRun, 60000);
     setInterval(() => { const m = A.data?.targets?.auto_minutes, r = A.data?.result; if (m > 0 && !A.busy && !document.hidden && (!r || Date.now() - r.at > m * 60000)) runResearch(true); else if (r) $('#idAge').textContent = `${r.source || 'this Mac'} · ${ago(r.at)}`; }, 60000);
     window.__auto = { tick, state: () => A };                                         // for testing from the console
