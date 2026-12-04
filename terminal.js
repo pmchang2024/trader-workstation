@@ -83,6 +83,7 @@ function rebuild() {                                                            
   cluster('feeds', T.news.slice(0, 150).map(n => ({ kind: 'news', c: C.bl, s: 1.3, tip: n.title, link: n.link, about: (res.find(x => x[1].test(n.title)) || [])[0] })), 52, { r0: 14, dir: -1 });
   if (M) { const dots = []; for (const s of M.setups) { for (let i = 0; i < s.wins; i++) dots.push({ c: C.gr, tip: `${s.name}: made money` }); for (let i = 0; i < s.n - s.wins; i++) dots.push({ c: C.pk, tip: `${s.name}: lost money` }); for (let i = 0; i < s.seen - s.n; i++) dots.push({ c: C.dim, tip: `${s.name}: never reached its buy level` }); }
     for (let i = dots.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [dots[i], dots[j]] = [dots[j], dots[i]]; }
+    if (dots.length > 900) dots.length = 900;                                    // a fair sample: the graph stays light when the memory holds thousands of ideas
     const real = [...M.recent.map(x => ({ c: C.yl, s: 2.6, sym: x.sym, kind: 'stock', line: true, tip: `Real idea ${x.sym} ${x.asOf}: ${!x.entered ? 'not bought' : `${x.day.R > 0 ? 'made' : 'lost'} ${Math.abs(x.day.R).toFixed(2)}× the risk`}` })), ...Array.from({ length: Math.max(0, M.live - M.liveDone) }, () => ({ c: C.yl, s: 2.2, line: true, tip: 'A real idea, waiting for its result' }))];
     cluster('memory', [...real, ...dots.map(d => ({ ...d, kind: 'mem', s: 1.15 }))], 58, { r0: 13, lines: 11, w: .000018 }); }
   cluster('ideas', ideas().map(i => ({ sym: i.sym, kind: 'idea', c: C.gr, s: 3.2, label: `${i.sym} ${i.score}`, tip: `${i.sym} · ${i.setupName} · buy above ${nf(i.trigger)} · stop ${nf(i.stop)} · goal ${nf(i.target)}` })), 32, { r0: 32, w: 0, rot: 2.6 });
@@ -227,7 +228,7 @@ async function security(sym, quiet) {
 async function agents() {
   try { const A = await get('/api/agents/ideas', true), r = A.result, first = !T.agents; T.agents = A;
     for (const h of HUBS) if (A.nodes?.[h.id]) h.what = A.nodes[h.id];
-    HUB.targets.note = `${A.targets.symbols.length} stocks · ${A.targets.setups.length} setups · keep ideas scoring ${A.targets.min_score}+`;
+    HUB.targets.note = `${r?.studied || A.targets.symbols.length} stocks · ${A.targets.setups.length} setups · keep ideas scoring ${A.targets.min_score}+`;
     if (first) { setFromTrace(r); T.lastAt = r?.at || 0; if (r) for (const s of [...r.trace].reverse()) log(HUB[s.id]?.label || s.id, `${esc(s.note)} <span class="d">${s.ms} ms</span>`, s.ok ? 'or' : 'pk', r.at); renderAgents(); rebuild(); }
     else if (r && r.at > T.lastAt && !T.busy && !G.playing) { T.lastAt = r.at; log('RUN', `a research run finished at ${ny(new Date(r.at)).hm} ET on ${esc(r.source || 'this Mac')}`, 'yl'); play(r); }
     else { renderSteps(); renderHead(); }
@@ -255,7 +256,7 @@ function renderMem() {
 }
 function renderHead() {
   const r = T.agents?.result, M = r?.memory, b = T.broker, n = ny(), wk = !['Sat', 'Sun'].includes(n.wd), open = b?.clock ? b.clock.is_open : wk && n.min >= 570 && n.min < 960, B = r?.brief, au = T.auto?.on;
-  $('#stS').textContent = universe().length || '—'; $('#stH').textContent = (T.live?.stats.headlines || T.news.length || 0).toLocaleString('en-US') || '—'; $('#stI').textContent = r ? ideas().length : '—'; $('#stM').textContent = M ? (M.replayed + M.live).toLocaleString('en-US') : '—';
+  $('#stS').textContent = r?.studied || universe().length || '—'; $('#stH').textContent = (T.live?.stats.headlines || T.news.length || 0).toLocaleString('en-US') || '—'; $('#stI').textContent = r ? ideas().length : '—'; $('#stM').textContent = M ? (M.replayed + M.live).toLocaleString('en-US') : '—';
   $('#status').innerHTML = `MARKET <span class="${open ? 'up' : 'w'}">${open ? 'OPEN' : wk && n.min < 570 ? 'OPENS 09:30 ET' : 'CLOSED'}</span> · NEWS <span class="w">${B ? esc(B.mood.word) : '—'}</span> · AUTOPILOT <span class="${au ? 'up' : 'w'}">${au ? 'ON' : 'off'}</span> · BROKER <span class="w">${b?.connected ? 'Alpaca ' + esc(b.mode) : 'not connected'}</span>`;
   $('#brLine').innerHTML = B ? `<span class="y">MORNING BRIEF</span> ${esc(B.market?.line || '')}${B.topics.length ? ` <span class="d">Talk of the day: ${B.topics.map(([t, c]) => `${esc(t)} ${c}`).join(' · ')}</span>` : ''}` : '';
 }

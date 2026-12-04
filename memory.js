@@ -52,6 +52,8 @@ function remember(mem, cands, at, up) {                                        /
 async function settle(mem, get5, getD, today) {
   const open = mem.recs.filter(r => !r.stale && (r.entered == null || (r.entered && !r.swing))); let done = 0;
   const cache = new Map(), bars = (k, fn, sym) => { if (!cache.has(k + sym)) cache.set(k + sym, fn(sym).catch(() => null)); return cache.get(k + sym); };
+  const need = [...new Set(open.filter(r => Date.now() - r.at <= 45 * 864e5).map(r => r.sym))]; let k = 0;                 // warm the cache, six stocks at a time
+  await Promise.all(Array.from({ length: 6 }, async () => { while (k < need.length) await bars('5', get5, need[k++]); }));
   for (const r of open) {
     if (Date.now() - r.at > 45 * 864e5) { r.stale = true; continue; }
     const m5 = await bars('5', get5, r.sym); let after = null;

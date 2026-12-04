@@ -42,7 +42,7 @@ async function handle(req, res, u, port) {
   const route = u.pathname.slice(12);
   try {
     if (route === 'ideas') {
-      return send(res, 200, { running: !!running, targets: targets(), setups: research.SETUPS, nodes: research.NODE_INFO, result: await latest() }), true;
+      return send(res, 200, { running: !!running, targets: targets(), wide: research.WIDE.length, setups: research.SETUPS, nodes: research.NODE_INFO, result: await latest() }), true;
     }
     if (route === 'run' && req.method === 'POST') {
       const b = await readBody(req), watch = Array.isArray(b.watch) ? b.watch.slice(0, 40).map(String) : [];

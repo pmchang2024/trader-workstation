@@ -65,14 +65,14 @@
   // ---------- targets ----------
   function openTargets() {
     const T = A.data?.targets; if (!T) return;
-    $('#tgSyms').value = T.symbols.join(', '); $('#tgWatch').checked = !!T.use_watchlist;
+    $('#tgSyms').value = T.symbols.join(', '); $('#tgWatch').checked = !!T.use_watchlist; $('#tgWide').checked = !!T.scan_wide; if (A.data.wide) $('#tgWideN').textContent = A.data.wide;
     $('#tgSetups').innerHTML = Object.entries(A.data.setups).map(([k, n]) => `<label style="flex-direction:row;align-items:center;gap:6px;font-size:11.5px;color:var(--text)"><input type="checkbox" value="${k}" style="width:auto" ${T.setups.includes(k) ? 'checked' : ''}> ${esc(n)}</label>`).join('');
     $('#tgMin').value = T.min_score; $('#tgMax').value = T.max_ideas; $('#tgAtr').value = T.stop_atr; $('#tgR').value = String(T.target_r); $('#tgPrice').value = T.min_price; $('#tgVol').value = T.min_dollar_volume_m;
     $('#tgAvoid').value = T.avoid_words.join(', '); $('#tgAuto').value = T.auto_minutes; $('#tgMorning').value = T.morning_time; $('#tgGh').value = T.github_ideas_url; $('#mTargets').classList.add('on');
   }
   async function saveTargets() {
     try {
-      const r = await call('agents/targets', { symbols: $('#tgSyms').value, use_watchlist: $('#tgWatch').checked, setups: [...document.querySelectorAll('#tgSetups input:checked')].map(x => x.value),
+      const r = await call('agents/targets', { symbols: $('#tgSyms').value, use_watchlist: $('#tgWatch').checked, scan_wide: $('#tgWide').checked, setups: [...document.querySelectorAll('#tgSetups input:checked')].map(x => x.value),
         min_score: $('#tgMin').value, max_ideas: $('#tgMax').value, stop_atr: $('#tgAtr').value, target_r: $('#tgR').value, min_price: $('#tgPrice').value, min_dollar_volume_m: $('#tgVol').value,
         avoid_words: $('#tgAvoid').value, auto_minutes: $('#tgAuto').value, morning_time: $('#tgMorning').value.trim(), github_ideas_url: $('#tgGh').value });
       A.data.targets = r.targets; $('#mTargets').classList.remove('on'); toast('Targets saved.', 'g'); runResearch();

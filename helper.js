@@ -55,7 +55,7 @@
     ['#chartWrap', 'The price chart. Each candle is a slice of time: green closed higher than it opened, pink closed lower. The thin wicks are the highs and lows. Click the chart to set a level.'],
     ['#leanCard .gauge, #leanLabel', 'The chart lean: does the chart tilt up or down right now? It adds up trend, speed and volume. It is a reading of the past, not a forecast.'],
     ['#leanCard', 'Chart lean: a summary of what the chart is doing on several time frames, why, and the price levels worth watching.'],
-    ['#idTargets', 'Your targets: which stocks the agents study, which setups they look for, and how picky they are.'],
+    ['#idTargets', 'Your targets: which stocks the agents study, which setups they look for, and how picky they are. Tick the big-stock list in there and they study about 115 more stocks, so there are more ideas.'],
     ['#idRun', 'Runs the research agents now. They come back with ideas, or with nothing, which is normal on most days.'],
     ['#idBrief', 'The morning brief: today\'s headlines sorted by topic, and the stocks in the news checked against their charts.'],
     ['#idMemory', 'The agents\' memory table: how each kind of idea did in the past, in multiples of the amount risked. +1.00 means it made as much as was risked.'],
@@ -275,7 +275,7 @@
   function line(who, text) { const d = document.createElement('div'); d.className = who; d.textContent = text; logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight; return d; }
   async function ask(q) { q = q.trim().slice(0, 160); if (!q) return; line('me', q); const d = line('him', '…'); let a; try { a = await answer(q); } catch (e) { a = 'Something went wrong on my end. Try again.'; } d.textContent = a; logEl.scrollTop = logEl.scrollHeight; }
 
-  document.addEventListener('mousemove', e => { G.mx = e.clientX; G.my = e.clientY; G.lastMove = Date.now(); G.cur = e.target; }, { passive: true });
+  document.addEventListener('mousemove', e => { if (!isFinite(e.clientX) || !isFinite(e.clientY)) return; G.mx = e.clientX; G.my = e.clientY; G.lastMove = Date.now(); G.cur = e.target; }, { passive: true });
   document.addEventListener('mouseleave', () => { G.cur = null; });
   el.querySelector('.hit').addEventListener('click', e => { e.stopPropagation(); openChat(!G.open); });
   chat.addEventListener('click', e => { e.stopPropagation(); const c = e.target.closest('[data-q]'); if (c) ask(c.dataset.q); });

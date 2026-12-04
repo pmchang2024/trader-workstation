@@ -8,6 +8,10 @@ const fs = require('fs'), path = require('path'), memory = require('./memory.js'
 
 const DEFAULT_TARGETS = JSON.parse(fs.readFileSync(path.join(__dirname, 'targets.json'), 'utf8'));
 const SYM = /^[A-Z][A-Z0-9.-]{0,9}$/;
+// Big, heavily traded US stocks. With "scan_wide" on, the agents study these on top of your own list, so there are more ideas to choose from.
+const WIDE = `AAPL MSFT NVDA AMZN GOOGL META TSLA AVGO AMD NFLX ORCL ADBE CRM CSCO INTC QCOM TXN MU AMAT LRCX KLAC ASML TSM ARM SMCI DELL IBM NOW SNOW PANW CRWD NET DDOG SHOP
+  PLTR UBER PYPL COIN HOOD MSTR SOFI V MA JPM BAC WFC GS MS C AXP SCHW BLK LLY UNH JNJ MRK ABBV PFE TMO ABT AMGN GILD ISRG MRNA COST WMT HD LOW TGT NKE SBUX MCD CMG LULU
+  KO PEP PG PM XOM CVX COP OXY SLB BA CAT GE DE HON LMT RTX UPS FDX F GM RIVN T VZ TMUS CMCSA DIS ABNB BKNG MAR SPOT RBLX SNAP PINS BABA PDD NIO MRVL ANET APP VRT CEG GEV`.split(/\s+/);
 const SETUPS = {
   breakout20: 'New 20-day high',
   pullback: 'Dip in an uptrend',
@@ -37,6 +41,7 @@ function cleanTargets(t = {}) {
   return {
     symbols: symbols.length ? symbols : d.symbols,
     use_watchlist: t.use_watchlist ?? d.use_watchlist,
+    scan_wide: !!(t.scan_wide ?? d.scan_wide ?? true),
     setups: setups.length ? setups : d.setups,
     min_score: clamp(t.min_score ?? d.min_score, 0, 100, 55),
     max_ideas: clamp(t.max_ideas ?? d.max_ideas, 1, 20, 6),
@@ -182,8 +187,9 @@ function replay(ctx) {
 const NODES = {
   async universe(ctx) {
     const extra = ctx.targets.use_watchlist ? (ctx.watch || []) : [];
-    ctx.symbols = [...new Set([...ctx.targets.symbols, ...extra].map(s => String(s).toUpperCase()).filter(s => SYM.test(s)))].slice(0, 40);
-    return `${ctx.symbols.length} stocks`;
+    const own = [...new Set([...ctx.targets.symbols, ...extra].map(s => String(s).toUpperCase()).filter(s => SYM.test(s)))].slice(0, 40);
+    ctx.symbols = [...new Set([...own, ...(ctx.targets.scan_wide ? WIDE : [])])];
+    return `${ctx.symbols.length} stocks` + (ctx.targets.scan_wide ? ` (your ${own.length} plus the big-stock list)` : '');
   },
   async morning(ctx) {
     const got = await pool(FEEDS, 10, async f => (await feedLib.read(f.url, f.kind, 9000)).map(i => ({ title: i.title.slice(0, 200), link: i.link, t: i.t, src: i.by || f.name })));
@@ -285,10 +291,10 @@ async function run(targets, opts = {}) {
   for (const id of ORDER) { const t = Date.now(); let note, ok = true;
     try { note = await NODES[id](ctx); } catch (e) { ok = false; note = e.message; }
     trace.push({ id, what: NODE_INFO[id], ok, note, ms: Date.now() - t }); if (!ok) break; }
-  return { at: Date.now(), ms: Date.now() - t0, source: opts.source || 'this Mac', ideas: ctx.ideas || [], brief: ctx.brief || null, memory: ctx.memory || null, trace, skipped: ctx.skipped || [], market: ctx.spy ? { spyAbove50: ctx.spy.price > ctx.spy.sma50, asOf: ctx.spy.date } : null,
+  return { at: Date.now(), ms: Date.now() - t0, source: opts.source || 'this Mac', studied: (ctx.symbols || []).length, ideas: ctx.ideas || [], brief: ctx.brief || null, memory: ctx.memory || null, trace, skipped: ctx.skipped || [], market: ctx.spy ? { spyAbove50: ctx.spy.price > ctx.spy.sma50, asOf: ctx.spy.date } : null,
     note: 'Ideas are research leads from past prices and headlines. They are not predictions or advice, and nothing is ordered automatically.' };
 }
-module.exports = { run, cleanTargets, DEFAULT_TARGETS, SETUPS, NODE_INFO, _test: { daily, five, measure, detect, planOf, replay } };
+module.exports = { run, cleanTargets, DEFAULT_TARGETS, SETUPS, NODE_INFO, WIDE, _test: { daily, five, measure, detect, planOf, replay } };
 
 if (require.main === module) {
   const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
