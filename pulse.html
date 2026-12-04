@@ -6,7 +6,7 @@
 <title>Market Pulse</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#07090c;--panel:#0d1117;--panel2:#10161e;--line:#1c2430;--dim:#5d6b7c;--mid:#8b98a9;--text:#c9d4e0;--green:#3ddc84;--red:#ff4d5e;--teal:#5fe0c8;--amber:#ffb020;--blue:#4da3ff;--violet:#c38cff}
+:root{--bg:#07090c;--panel:#0d1117;--panel2:#10161e;--line:#1c2430;--dim:#5d6b7c;--mid:#8b98a9;--text:#c9d4e0;--green:#4be3a0;--red:#ff5c8a;--teal:#ff7a3d;--amber:#ffd23f;--blue:#5aa7ff;--violet:#b08cff}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg)}
 body{color:var(--text);font:12px/1.45 'JetBrains Mono',ui-monospace,monospace;padding:10px;min-height:100vh}
@@ -75,20 +75,20 @@ td:last-child{text-align:right}
 @media(max-width:900px){.grid{grid-template-columns:1fr}.grid>.col:last-child{display:flex}#feed{max-height:none}}
 @media(max-width:600px){body{padding:16px}.strip{grid-template-columns:repeat(3,1fr)}.strip .card:nth-child(n+4){display:none}.item{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="/glass.css">
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <div class="top">
   <div class="logo">◎</div>
-  <h1>MARKET // PULSE</h1>
+  <h1>MARKET PULSE</h1>
   <span class="pill a" id="mkt"><span class="dot"></span>…</span>
   <span class="mid" id="clock">--:--:-- ET</span>
   <span class="sp"></span>
   <span class="dim" id="upd">loading…</span>
   <button id="refresh">↻ Refresh</button>
-  <a href="/terminal"><button>◉ Agents</button></a>
-  <a href="/quant"><button>🧮 Quant Lab</button></a>
-  <a href="/"><button>← Workstation</button></a>
+  <a href="/terminal"><button>Agents</button></a>
+  <a href="/quant"><button>Quant Lab</button></a>
+  <a href="/"><button>Workstation</button></a>
 </div>
 <div id="banner"></div>
 <div class="strip" id="strip"></div>
@@ -150,5 +150,6 @@ td:last-child{text-align:right}
 <div id="toasts"></div>
 <script src="/pulse.js"></script>
 <script src="/simple.js"></script>
+<script src="/helper.js"></script>
 </body>
 </html>

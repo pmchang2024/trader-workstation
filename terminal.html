@@ -85,7 +85,12 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
 /* wire */
 #news td:first-child{color:var(--dim);width:40px;white-space:nowrap}#news a:hover{color:#fff}#news .src{color:var(--dim)}
 #help{display:none;position:fixed;inset:70px 0 auto 0;margin:auto;width:min(600px,92vw);background:#0a0e17;border:1px solid var(--or);padding:14px 16px;z-index:9;box-shadow:0 0 0 9999px rgba(0,0,0,.6)}
-#help.on{display:block}#help td{padding:2px 12px 2px 0}#help td:first-child{color:var(--yl);white-space:nowrap}
+#help.on{display:block}
+#ask{display:none;position:fixed;inset:110px 0 auto 0;margin:auto;width:min(560px,92vw);background:#0a0e17;border:1px solid var(--gr);padding:16px 18px;z-index:10;box-shadow:0 0 0 9999px rgba(0,0,0,.66)}#ask.on{display:block}#ask b{color:#fff}#ask b.o{color:var(--or);letter-spacing:.08em}
+.auto{border:1px solid var(--line2);padding:6px 8px;margin-top:7px;font-size:10.5px;line-height:1.55}.auto.on{border-color:var(--gr);background:rgba(75,227,160,.07)}
+.au-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:3px}.au-h label{margin-left:auto;color:var(--dim);font-size:10px}
+#auMin{width:46px;background:rgba(0,0,0,.35);border:1px solid var(--line2);color:#fff;font:inherit;padding:2px 4px;outline:none}#auMin:focus{border-color:var(--or)}
+.k.stop{border-color:var(--pk);color:var(--pk)}#kAuto.on{border-color:var(--gr);color:var(--gr)}#help td{padding:2px 12px 2px 0}#help td:first-child{color:var(--yl);white-space:nowrap}
 @media(max-width:1000px){.c8,.c4{grid-column:span 12}#glist{display:none}.stats{margin-left:0}}
 </style>
 </head>
@@ -97,7 +102,7 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
 </div>
 <div class="cmdrow">
   <input id="cmd" placeholder="Type a ticker and press Enter (e.g. AAPL) · HELP for commands" autocomplete="off" spellcheck="false" autofocus>
-  <button class="k go" data-cmd="RUN" id="kRun">▶ RUN THE AGENTS</button>
+  <button class="k go" data-cmd="RUN" id="kRun">▶ RUN THE AGENTS</button><button class="k" data-cmd="AUTO" id="kAuto">○ AUTOPILOT: OFF</button>
   <a class="k" id="kWs" href="/">PLAN A TRADE</a><a class="k" id="kQ" href="/quant">QUANT LAB</a><a class="k" href="/pulse">MARKET PULSE</a><button class="k" data-cmd="HELP">HELP</button>
   <span id="msg"></span><span id="clock" style="margin-left:auto">--:--:-- ET</span>
 </div>
@@ -114,13 +119,14 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
     <div class="bar"><s id="pBar" style="width:0"></s></div><div id="steps"></div><div class="d" id="pNote" style="margin-top:6px;font-size:10px"></div></div>
   <div class="pn c4"><div class="ph" style="--k:var(--cy)"><i>04</i><b>LIVE LOG</b><span>· what the agents are doing</span></div><div class="scroll" style="max-height:250px"><div id="log"></div></div></div>
   <div class="pn c4"><div class="ph" style="--k:var(--gr)"><i>05</i><b>IDEAS</b><span>· watched against live prices</span><span class="rt" id="idAge"></span></div>
-    <div class="scroll" style="max-height:190px"><div id="ideas"></div></div><div class="d" id="idNote" style="font-size:10px;margin-top:4px"></div><div class="strip" id="acct"></div></div>
+    <div class="scroll" style="max-height:190px"><div id="ideas"></div></div><div class="d" id="idNote" style="font-size:10px;margin-top:4px"></div><div class="auto" id="auBox"><div class="au-h"><b class="y">AUTOPILOT</b><span class="tg cy">PAPER ONLY</span><span id="auState">off</span><label>min score <input id="auMin" type="number" min="50" max="100" step="1"></label><button class="k go" id="auBtn" data-cmd="AUTO">TURN ON</button></div><div id="auMsg" class="m"></div></div><div class="strip" id="acct"></div></div>
 
   <div class="pn c4"><div class="ph" style="--k:var(--pk)"><i>06</i><b>MEMORY</b><span>· what worked before</span><span class="rt" id="memAge"></span></div><div id="mem"></div></div>
   <div class="pn c4"><div class="ph" style="--k:var(--yl)"><i>07</i><b>MARKETS</b><span>· today's move, % · click a bar</span><span class="rt" id="mkAge"></span></div><div id="bars"></div><div class="d" id="brLine" style="margin-top:8px;line-height:1.55"></div></div>
   <div class="pn c4"><div class="ph" style="--k:var(--vi)"><i>08</i><b id="nwT">NEWS WIRE</b><span class="rt" id="nwAge"></span></div><div class="scroll" style="max-height:230px"><table id="news"></table></div></div>
 </div>
 <div class="d" style="margin-top:8px;font-size:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span id="status"></span><span>Prices are free and can be delayed · research leads, not advice · trades are planned in the Workstation</span></div>
+<div id="ask"><b class="o" id="askT"></b><div id="askText" style="margin:10px 0 12px;line-height:1.6;color:var(--text)"></div><div style="display:flex;gap:8px"><button class="k go" id="askYes">YES</button><button class="k" id="askNo">CANCEL</button></div></div>
 <div id="help">
   <div class="w" style="margin-bottom:6px">COMMANDS · type in the box, press Enter · Esc closes</div>
   <table>
@@ -128,6 +134,7 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
     <tr><td>AAPL TRADE</td><td>Open it in the Workstation to plan and place a trade (also: T)</td></tr>
     <tr><td>AAPL QUANT</td><td>Open it in the Quant Lab 3D charts (also: Q)</td></tr>
     <tr><td>RUN</td><td>Run the research agents now and watch them work</td></tr>
+    <tr><td>AUTO &nbsp;/&nbsp; AUTO OFF</td><td>Turn Autopilot on or off (Alpaca practice account only; it asks first)</td></tr>
     <tr><td>1 … 9</td><td>Open idea number 1–9 in the Workstation trade plan</td></tr>
     <tr><td>NEWS / TOP</td><td>News wire for the stock on screen / all news</td></tr>
     <tr><td>ADD / DEL</td><td>Add or remove the stock on screen from My Stocks</td></tr>
@@ -136,5 +143,6 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
   <div class="d" style="margin-top:8px;line-height:1.55">The graph: orange hubs are the research agents, in the order they work. Dots around them are real things: your stocks, today's headlines, and every remembered idea (green made money, pink lost, grey never bought). A pulse on a line means something really happened: prices were checked, news was read, or an agent finished a step.</div>
 </div>
 <script src="/terminal.js"></script>
+<script src="/helper.js"></script>
 </body>
 </html>

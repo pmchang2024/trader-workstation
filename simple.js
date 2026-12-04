@@ -274,13 +274,13 @@
   // ---------- toggle ----------
   function set(v) {
     document.body.classList.toggle('simple', v); localStorage.setItem(KEY, v ? '1' : '0');
-    const b = $('#btnSimple'); if (b) { b.classList.toggle('on', v); b.textContent = v ? '🙂 Simple: on' : '🙂 Simple view'; }
+    const b = $('#btnSimple'); if (b) { b.classList.toggle('on', v); b.textContent = v ? 'Simple: on' : 'Simple view'; }
     if (v) { mount(); applyWords(); refresh(); } else restoreWords();
   }
   function init() {
     const top = $('.top'); if (!top) return;
     const b = document.createElement('button'); b.id = 'btnSimple'; b.title = 'Plain words and a one-line summary on every box';
-    const w = document.createElement('button'); w.id = 'btnWords'; w.textContent = '📖 Words'; w.title = 'What the trading words mean';
+    const w = document.createElement('button'); w.id = 'btnWords'; w.textContent = 'Words'; w.title = 'What the trading words mean';
     const before = top.querySelector('a[href="/pulse"], #refresh') || top.lastElementChild; top.insertBefore(b, before); top.insertBefore(w, before);
     b.onclick = () => set(!on()); w.onclick = glossary;
     let pend = false;

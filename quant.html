@@ -7,7 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
 <script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
 <style>
-:root{--bg:#07090c;--panel:#0d1117;--panel2:#10161e;--line:#1c2430;--dim:#5d6b7c;--mid:#8b98a9;--text:#c9d4e0;--green:#3ddc84;--red:#ff4d5e;--teal:#5fe0c8;--amber:#ffb020;--blue:#4da3ff;--violet:#c38cff}
+:root{--bg:#07090c;--panel:#0d1117;--panel2:#10161e;--line:#1c2430;--dim:#5d6b7c;--mid:#8b98a9;--text:#c9d4e0;--green:#4be3a0;--red:#ff5c8a;--teal:#ff7a3d;--amber:#ffd23f;--blue:#5aa7ff;--violet:#b08cff}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg)}
 body{color:var(--text);font:12px/1.45 'JetBrains Mono',ui-monospace,monospace;padding:10px;min-height:100vh}
@@ -46,17 +46,17 @@ th{color:var(--dim);font-weight:400;font-size:10px}
 .foot{color:var(--dim);font-size:10px;margin-top:12px;line-height:1.6}
 @media(max-width:1100px){.q2{grid-template-columns:1fr}.kv{grid-template-columns:repeat(2,1fr)}.ctl{grid-template-columns:1fr 1fr}}
 </style>
-<link rel="stylesheet" href="/glass.css">
+<link rel="stylesheet" href="/theme.css">
 </head>
 <body>
 <div class="top">
   <div class="logo">∑</div>
-  <h1>QUANT // LAB</h1>
+  <h1>QUANT LAB</h1>
   <span class="pill" id="status">loading…</span>
   <span class="sp"></span>
-  <a href="/terminal"><button>◉ Agents</button></a>
-  <a href="/pulse"><button>📰 Market Pulse</button></a>
-  <a href="/"><button>← Workstation</button></a>
+  <a href="/terminal"><button>Agents</button></a>
+  <a href="/pulse"><button>Market Pulse</button></a>
+  <a href="/"><button>Workstation</button></a>
 </div>
 <div id="banner"></div>
 
@@ -78,25 +78,25 @@ th{color:var(--dim);font-weight:400;font-size:10px}
 
 <div class="q2">
   <div class="card">
-    <div class="ph"><span class="lbl" style="color:#fff">1 · Where could the price go? · 3D</span><span class="dim" style="font-size:10px"><span id="mcN">12,000</span> simulated paths · next 3 months</span></div>
+    <div class="ph"><span class="lbl" style="color:#fff">Where could the price go? · 3D</span><span class="dim" style="font-size:10px"><span id="mcN">12,000</span> simulated paths · next 3 months</span></div>
     <div class="res" id="mcRes">—</div>
     <div class="plot" id="mcPlot"></div>
     <div class="how">Each run strings together real past daily moves in random order. The hill shows where the runs landed each day: tall = the most likely prices for that day (100 = that day's most common price). The hill spreads out over time because the future gets less certain. Drag to spin, scroll to zoom. A simulation, not a prediction.</div>
   </div>
   <div class="card">
-    <div class="ph"><span class="lbl" style="color:#fff">2 · How jumpy has it been? · 3D</span><span class="dim" style="font-size:10px">volatility surface · yearly %</span></div>
+    <div class="ph"><span class="lbl" style="color:#fff">How jumpy has it been? · 3D</span><span class="dim" style="font-size:10px">volatility surface · yearly %</span></div>
     <div class="res" id="volRes">—</div>
     <div class="plot" id="volPlot"></div>
     <div class="how">Volatility = how much the price swings. Left to right is time. Front to back is how many days are averaged (5 = last week, 120 = last 6 months). Peaks are stormy stretches; valleys are calm ones.</div>
   </div>
   <div class="card">
-    <div class="ph"><span class="lbl" style="color:#fff">3 · Does a simple rule work? · 3D</span><span class="dim" style="font-size:10px">moving-average crossover backtest</span></div>
+    <div class="ph"><span class="lbl" style="color:#fff">Does a simple rule work? · 3D</span><span class="dim" style="font-size:10px">moving-average crossover backtest</span></div>
     <div class="res" id="stRes">—</div>
     <div class="plot" id="stPlot"></div>
-    <div class="how">The rule: hold the stock when its fast average is above its slow average, sit in cash otherwise. Every point is one pair of averages tested on the past; height = score (return for the risk taken, called Sharpe), lightly smoothed so the shape is easy to read. A wide plateau is more believable than one lonely spike. No trading costs, and a rule tuned to the past often fails later.</div>
+    <div class="how">The rule: hold the stock when its fast average is above its slow average, sit in cash otherwise. Every point is one pair of averages tested on the past; height = score (return for the risk taken, called Sharpe), lightly smoothed and drawn with extra in-between points so the shape is easy to read. A wide plateau is more believable than one lonely spike. No trading costs, and a rule tuned to the past often fails later.</div>
   </div>
   <div class="card">
-    <div class="ph"><span class="lbl" style="color:#fff">4 · Best mix of your stocks · 3D</span><span class="dim" style="font-size:10px">12,000 random portfolios</span></div>
+    <div class="ph"><span class="lbl" style="color:#fff">Best mix of your stocks · 3D</span><span class="dim" style="font-size:10px">20,000 random portfolios</span></div>
     <div class="res" id="pfRes">—</div>
     <div class="plot" id="pfPlot"></div>
     <div class="how">Each dot is one way to split money across your basket. Left-right = risk (swings), front-back = yearly return, height and color = score (return per unit of risk). ◆ best score, ● calmest, ✕ equal split. Based on the past only.</div>
@@ -107,7 +107,7 @@ th{color:var(--dim);font-weight:400;font-size:10px}
     <div class="how">"Best score" leans on whatever did well lately, which can reverse. Treat it as a description of the past.</div>
   </div>
   <div class="card">
-    <div class="ph"><span class="lbl" style="color:#fff">5 · Do they move together?</span><span class="dim" style="font-size:10px">correlation of daily moves</span></div>
+    <div class="ph"><span class="lbl" style="color:#fff">Do they move together?</span><span class="dim" style="font-size:10px">correlation of daily moves</span></div>
     <div class="res" id="coRes">—</div>
     <div class="plot sm" id="coPlot"></div>
     <div class="how">+1 = always move together, 0 = unrelated, −1 = opposite. Stocks that move together don't protect each other in a drop.</div>
@@ -119,5 +119,6 @@ th{color:var(--dim);font-weight:400;font-size:10px}
 </div>
 <script src="/quant.js"></script>
 <script src="/simple.js"></script>
+<script src="/helper.js"></script>
 </body>
 </html>

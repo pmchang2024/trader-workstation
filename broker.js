@@ -48,16 +48,56 @@ const pubOrder = o => ({ id: o.id, symbol: o.symbol, side: o.side, qty: +o.qty, 
   status: o.status, limit_price: o.limit_price && +o.limit_price, stop_price: o.stop_price && +o.stop_price, filled_avg_price: o.filled_avg_price && +o.filled_avg_price,
   submitted_at: o.submitted_at, filled_at: o.filled_at, auto: String(o.client_order_id || '').startsWith('twsauto-'), legs: (o.legs || []).map(pubOrder) });
 
+// ---------- the broker actions, shared by the page routes and by Autopilot (autopilot.js) ----------
+async function statusOf(c) {
+  const [a, clock] = await Promise.all([alpaca(c, 'GET', '/v2/account'), alpaca(c, 'GET', '/v2/clock').catch(() => null)]);
+  return { connected: true, mode: c.mode, key: mask(c.key), account: pubAcct(a), clock: clock && { is_open: clock.is_open, next_open: clock.next_open, next_close: clock.next_close } };
+}
+async function positionsOf(c) {
+  const p = await alpaca(c, 'GET', '/v2/positions');
+  return p.map(x => ({ symbol: x.symbol, qty: +x.qty, avg: +x.avg_entry_price, price: +x.current_price, value: +x.market_value, pl: +x.unrealized_pl, plpc: +x.unrealized_plpc, today: +x.unrealized_intraday_pl }));
+}
+// Buy with a stop and a goal attached. Returns { error } or { mode, order }.
+async function placeOrder(c, b) {
+  const sym = String(b.symbol || '').toUpperCase(), qty = Number(b.qty), stop = Number(b.stop), target = Number(b.target), ref = Number(b.ref);
+  const no = m => ({ error: m });
+  if (!SYM.test(sym)) return no('Bad symbol.');
+  if (!Number.isInteger(qty) || qty < 1 || qty > 10000) return no('Shares must be a whole number from 1 to 10,000.');
+  if (!(stop > 0) || !(target > stop)) return no('Need a stop below the target.');
+  if (ref > 0 && !(stop < ref && target > ref)) return no('The current price must sit between the stop and the target.');
+  if (c.mode === 'live' && b.confirm !== sym) return no(`Live order not confirmed: type ${sym} to confirm.`);
+  if (b.auto) {                                                                 // Autopilot orders: practice account only, with hard server-side caps
+    if (c.mode !== 'paper') return no('Autopilot only trades the Alpaca paper account.');
+    if (!(ref > 0)) return no('Autopilot order needs a current price.');
+    const nyDay = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), today = nyDay(Date.now());
+    const [acct, pos, recent] = await Promise.all([alpaca(c, 'GET', '/v2/account'), alpaca(c, 'GET', '/v2/positions'),
+      alpaca(c, 'GET', `/v2/orders?status=all&limit=200&direction=desc&after=${encodeURIComponent(new Date(Date.now() - 20 * 36e5).toISOString())}`)]);
+    const mine = recent.filter(o => String(o.client_order_id || '').startsWith('twsauto-') && nyDay(o.submitted_at) === today);
+    if (mine.length >= AUTO_MAX_PER_DAY) return no(`Autopilot daily limit reached (${AUTO_MAX_PER_DAY} orders).`);
+    if (mine.some(o => o.symbol === sym) || pos.some(x => x.symbol === sym)) return no(`Autopilot already traded or holds ${sym} today.`);
+    if (qty * ref > +acct.equity * AUTO_MAX_POSITION) return no(`Autopilot order is over ${AUTO_MAX_POSITION * 100}% of the account.`);
+  }
+  const body = { symbol: sym, qty: String(qty), side: 'buy', type: 'market', time_in_force: 'day', order_class: 'bracket',
+    take_profit: { limit_price: price(target) }, stop_loss: { stop_price: price(stop) }, client_order_id: (b.auto ? 'twsauto-' : 'tws-') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
+  const o = await alpaca(c, 'POST', '/v2/orders', body);
+  console.log(`[broker ${c.mode}${b.auto ? ' AUTOPILOT' : ''}] BUY ${qty} ${sym} bracket stop ${body.stop_loss.stop_price} target ${body.take_profit.limit_price} → ${o.status} ${o.id}`);
+  return { mode: c.mode, order: pubOrder(o) };
+}
+// Sell everything held in one symbol: cancel its open orders first (bracket legs hold the shares), then sell at market.
+async function closeSymbol(c, sym) {
+  const open = await alpaca(c, 'GET', `/v2/orders?status=open&symbols=${sym}&nested=true`);
+  await Promise.all(open.map(o => alpaca(c, 'DELETE', `/v2/orders/${o.id}`).catch(() => null)));
+  const o = await alpaca(c, 'DELETE', `/v2/positions/${encodeURIComponent(sym)}`);
+  console.log(`[broker ${c.mode}] CLOSE ${sym} → ${o?.status || 'sent'}`);
+  return { ok: true, order: o && pubOrder(o) };
+}
+
 async function handle(req, res, u, port) {
   if (!u.pathname.startsWith('/api/broker/')) return false;
   if (req.method === 'OPTIONS' || !trusted(req, port)) { send(res, 403, { error: 'forbidden' }); return true; }
   const route = u.pathname.slice(12), c = load();
   try {
-    if (route === 'status') {
-      if (!c) return send(res, 200, { connected: false }), true;
-      const [a, clock] = await Promise.all([alpaca(c, 'GET', '/v2/account'), alpaca(c, 'GET', '/v2/clock').catch(() => null)]);
-      return send(res, 200, { connected: true, mode: c.mode, key: mask(c.key), account: pubAcct(a), clock: clock && { is_open: clock.is_open, next_open: clock.next_open, next_close: clock.next_close } }), true;
-    }
+    if (route === 'status') return send(res, 200, c ? await statusOf(c) : { connected: false }), true;
     if (route === 'connect' && req.method === 'POST') {
       const b = await readBody(req), key = String(b.key || '').trim(), secret = String(b.secret || '').trim(), mode = b.mode === 'live' ? 'live' : 'paper';
       if (!/^[A-Za-z0-9]{8,64}$/.test(key) || !/^[A-Za-z0-9/+=]{8,128}$/.test(secret)) return send(res, 400, { error: 'That key or secret does not look right.' }), true;
@@ -70,50 +110,18 @@ async function handle(req, res, u, port) {
     if (route === 'disconnect' && req.method === 'POST') { try { fs.unlinkSync(FILE); } catch {} return send(res, 200, { connected: false }), true; }
     if (!c) return send(res, 400, { error: 'No broker connected.' }), true;
 
-    if (route === 'positions') {
-      const p = await alpaca(c, 'GET', '/v2/positions');
-      return send(res, 200, p.map(x => ({ symbol: x.symbol, qty: +x.qty, avg: +x.avg_entry_price, price: +x.current_price, value: +x.market_value, pl: +x.unrealized_pl, plpc: +x.unrealized_plpc, today: +x.unrealized_intraday_pl }))), true;
-    }
+    if (route === 'positions') return send(res, 200, await positionsOf(c)), true;
     if (route === 'orders') {
       const since = new Date(Date.now() - 3 * 864e5).toISOString();
       const o = await alpaca(c, 'GET', `/v2/orders?status=all&limit=60&nested=true&direction=desc&after=${encodeURIComponent(since)}`);
       return send(res, 200, o.map(pubOrder)), true;
     }
-    if (route === 'order' && req.method === 'POST') {
-      const b = await readBody(req), sym = String(b.symbol || '').toUpperCase(), qty = Number(b.qty), stop = Number(b.stop), target = Number(b.target), ref = Number(b.ref);
-      const no = m => (send(res, 400, { error: m }), true);
-      if (!SYM.test(sym)) return no('Bad symbol.');
-      if (!Number.isInteger(qty) || qty < 1 || qty > 10000) return no('Shares must be a whole number from 1 to 10,000.');
-      if (!(stop > 0) || !(target > stop)) return no('Need a stop below the target.');
-      if (ref > 0 && !(stop < ref && target > ref)) return no('The current price must sit between the stop and the target.');
-      if (c.mode === 'live' && b.confirm !== sym) return no(`Live order not confirmed: type ${sym} to confirm.`);
-      if (b.auto) {                                                             // Autopilot orders: practice account only, with hard server-side caps
-        if (c.mode !== 'paper') return no('Autopilot only trades the Alpaca paper account.');
-        if (!(ref > 0)) return no('Autopilot order needs a current price.');
-        const nyDay = d => new Date(d).toLocaleDateString('en-CA', { timeZone: 'America/New_York' }), today = nyDay(Date.now());
-        const [acct, pos, recent] = await Promise.all([alpaca(c, 'GET', '/v2/account'), alpaca(c, 'GET', '/v2/positions'),
-          alpaca(c, 'GET', `/v2/orders?status=all&limit=200&direction=desc&after=${encodeURIComponent(new Date(Date.now() - 20 * 36e5).toISOString())}`)]);
-        const mine = recent.filter(o => String(o.client_order_id || '').startsWith('twsauto-') && nyDay(o.submitted_at) === today);
-        if (mine.length >= AUTO_MAX_PER_DAY) return no(`Autopilot daily limit reached (${AUTO_MAX_PER_DAY} orders).`);
-        if (mine.some(o => o.symbol === sym) || pos.some(x => x.symbol === sym)) return no(`Autopilot already traded or holds ${sym} today.`);
-        if (qty * ref > +acct.equity * AUTO_MAX_POSITION) return no(`Autopilot order is over ${AUTO_MAX_POSITION * 100}% of the account.`);
-      }
-      const body = { symbol: sym, qty: String(qty), side: 'buy', type: 'market', time_in_force: 'day', order_class: 'bracket',
-        take_profit: { limit_price: price(target) }, stop_loss: { stop_price: price(stop) }, client_order_id: (b.auto ? 'twsauto-' : 'tws-') + Date.now().toString(36) + Math.random().toString(36).slice(2, 6) };
-      const o = await alpaca(c, 'POST', '/v2/orders', body);
-      console.log(`[broker ${c.mode}${b.auto ? ' AUTOPILOT' : ''}] BUY ${qty} ${sym} bracket stop ${body.stop_loss.stop_price} target ${body.take_profit.limit_price} → ${o.status} ${o.id}`);
-      return send(res, 200, { mode: c.mode, order: pubOrder(o) }), true;
-    }
+    if (route === 'order' && req.method === 'POST') { const r = await placeOrder(c, await readBody(req)); return send(res, r.error ? 400 : 200, r), true; }
     let m;
     if ((m = route.match(/^cancel\/([0-9a-f-]{36})$/)) && req.method === 'POST') { await alpaca(c, 'DELETE', `/v2/orders/${m[1]}`); return send(res, 200, { ok: true }), true; }
     if ((m = route.match(/^close\/([A-Z][A-Z0-9.]{0,9})$/)) && req.method === 'POST') {
       const b = await readBody(req); if (c.mode === 'live' && b.confirm !== m[1]) return send(res, 400, { error: `Type ${m[1]} to confirm.` }), true;
-      // cancel this symbol's open orders first (bracket legs hold the shares), then sell at market
-      const open = await alpaca(c, 'GET', `/v2/orders?status=open&symbols=${m[1]}&nested=true`);
-      await Promise.all(open.map(o => alpaca(c, 'DELETE', `/v2/orders/${o.id}`).catch(() => null)));
-      const o = await alpaca(c, 'DELETE', `/v2/positions/${encodeURIComponent(m[1])}`);
-      console.log(`[broker ${c.mode}] CLOSE ${m[1]} → ${o?.status || 'sent'}`);
-      return send(res, 200, { ok: true, order: o && pubOrder(o) }), true;
+      return send(res, 200, await closeSymbol(c, m[1])), true;
     }
     send(res, 404, { error: 'unknown broker route' }); return true;
   } catch (e) {
@@ -122,4 +130,4 @@ async function handle(req, res, u, port) {
     return true;
   }
 }
-module.exports = { handle };
+module.exports = { handle, DIR, load, statusOf, positionsOf, placeOrder, closeSymbol, trusted, send, readBody };

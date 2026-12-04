@@ -146,7 +146,7 @@ function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = 
 
 // ======================= charts =======================
 const TFS = { '1D': ['1m', '1d'], '5D': ['5m', '5d'], '1M': ['30m', '1mo'], '3M': ['60m', '3mo'], '1Y': ['1d', '1y'], '5Y': ['1wk', '5y'] };
-const IND = { ema9: ['EMA 9', '#4da3ff'], sma20: ['SMA 20', '#c38cff'], sma50: ['SMA 50', '#ffb020'], sma200: ['SMA 200', '#ff7ab6'], vwap: ['VWAP', '#5fe0c8'], bb: ['BB 20', '#6c7a8c'] };
+const IND = { ema9: ['EMA 9', '#5aa7ff'], sma20: ['SMA 20', '#b08cff'], sma50: ['SMA 50', '#ffd23f'], sma200: ['SMA 200', '#ff7ab6'], vwap: ['VWAP', '#ff7a3d'], bb: ['BB 20', '#6c7a8c'] };
 let chart, cs, vs, rsiC, rsiS, macdC, mLine, mSig, mHist, ovs = {}, plines = [], gmtoff = 0, candleTimes = [];
 function initCharts() {
   const LC = LightweightCharts;
@@ -154,7 +154,7 @@ function initCharts() {
     grid: { vertLines: { color: 'rgba(255,255,255,.035)' }, horzLines: { color: 'rgba(255,255,255,.035)' } }, crosshair: { mode: LC.CrosshairMode.Normal },
     rightPriceScale: { borderColor: 'rgba(255,255,255,.08)', minimumWidth: 76 }, timeScale: { borderColor: 'rgba(255,255,255,.08)', timeVisible: true, secondsVisible: false, rightOffset: 4 } };
   chart = LC.createChart($('#chart'), base);
-  cs = chart.addCandlestickSeries({ upColor: '#3ddc84', downColor: '#ff4d5e', borderVisible: false, wickUpColor: '#3ddc84', wickDownColor: '#ff4d5e' });
+  cs = chart.addCandlestickSeries({ upColor: '#4be3a0', downColor: '#ff5c8a', borderVisible: false, wickUpColor: '#4be3a0', wickDownColor: '#ff5c8a' });
   vs = chart.addHistogramSeries({ priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
   chart.priceScale('vol').applyOptions({ scaleMargins: { top: .82, bottom: 0 } });
   for (const [k, [, col]] of Object.entries(IND)) {
@@ -163,12 +163,12 @@ function initCharts() {
     else ovs[k] = chart.addLineSeries({ color: col, lineWidth: 1.5, lastValueVisible: false, priceLineVisible: false, crosshairMarkerVisible: false });
   }
   const sub = { ...base, timeScale: { ...base.timeScale, visible: false }, handleScroll: false, handleScale: false };
-  rsiC = LC.createChart($('#rsi'), sub); rsiS = rsiC.addLineSeries({ color: '#c38cff', lineWidth: 1.5, priceLineVisible: false });
+  rsiC = LC.createChart($('#rsi'), sub); rsiS = rsiC.addLineSeries({ color: '#b08cff', lineWidth: 1.5, priceLineVisible: false });
   [70, 30].forEach(p => rsiS.createPriceLine({ price: p, color: 'rgba(255,255,255,.18)', lineWidth: 1, lineStyle: 2, axisLabelVisible: false }));
   macdC = LC.createChart($('#macd'), sub);
   mHist = macdC.addHistogramSeries({ priceLineVisible: false, lastValueVisible: false });
-  mLine = macdC.addLineSeries({ color: '#4da3ff', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
-  mSig = macdC.addLineSeries({ color: '#ffb020', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
+  mLine = macdC.addLineSeries({ color: '#5aa7ff', lineWidth: 1.5, priceLineVisible: false, lastValueVisible: false });
+  mSig = macdC.addLineSeries({ color: '#ffd23f', lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
   chart.timeScale().subscribeVisibleLogicalRangeChange(r => { if (r) { rsiC.timeScale().setVisibleLogicalRange(r); macdC.timeScale().setVisibleLogicalRange(r); } });
   chart.subscribeCrosshairMove(p => showOHLC(p?.seriesData?.get(cs)));
   chart.subscribeClick(p => {
@@ -210,17 +210,17 @@ function setChart(bars, fit) {
 function drawLines() {
   if (!cs) return; plines.forEach(l => cs.removePriceLine(l)); plines = [];
   const add = (price, color, title, style = 2) => plines.push(cs.createPriceLine({ price, color, lineWidth: 1, lineStyle: style, axisLabelVisible: true, title }));
-  if (S.orb?.hi && ['1D', '5D'].includes(S.tf)) { add(S.orb.hi, '#ffb020', 'OR high'); add(S.orb.lo, '#a77414', 'OR low'); }
-  for (const t of S.trades.filter(t => t.status === 'open' && t.sym === S.sym)) { add(t.entry, '#4da3ff', `IN ${t.qty}`, 0); add(t.stop, '#ff4d5e', 'STOP'); add(t.target, '#3ddc84', 'TARGET'); }
+  if (S.orb?.hi && ['1D', '5D'].includes(S.tf)) { add(S.orb.hi, '#ffd23f', 'OR high'); add(S.orb.lo, '#a77414', 'OR low'); }
+  for (const t of S.trades.filter(t => t.status === 'open' && t.sym === S.sym)) { add(t.entry, '#5aa7ff', `IN ${t.qty}`, 0); add(t.stop, '#ff5c8a', 'STOP'); add(t.target, '#4be3a0', 'TARGET'); }
   if (!S.trades.some(t => t.status === 'open' && t.sym === S.sym) && S.plan && !S.plan.error) { add(S.plan.stop, 'rgba(255,77,94,.5)', 'plan stop', 3); add(S.plan.target, 'rgba(61,220,132,.5)', 'plan target', 3); }
-  for (const a of S.alerts.filter(a => a.sym === S.sym && !a.hit && (a.type === 'above' || a.type === 'below'))) add(+a.val, '#c38cff', `alert ${a.type}`);
+  for (const a of S.alerts.filter(a => a.sym === S.sym && !a.hit && (a.type === 'above' || a.type === 'below'))) add(+a.val, '#b08cff', `alert ${a.type}`);
 }
 function nearestBar(sec) { const x = sec + gmtoff; let lo = 0, hi = candleTimes.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (candleTimes[m] <= x) { r = m; lo = m + 1; } else hi = m - 1; } return r < 0 ? null : candleTimes[r]; }
 function drawMarkers() {
   if (!cs || !candleTimes.length) return; const mk = [];
   for (const t of S.trades.filter(t => t.sym === S.sym)) {
-    const a = nearestBar(t.entryT / 1000); if (a != null) mk.push({ time: a, position: 'belowBar', color: '#4da3ff', shape: 'arrowUp', text: `IN ${t.qty}@${px(t.entry)}` });
-    if (t.exitT) { const b = nearestBar(t.exitT / 1000); if (b != null) mk.push({ time: b, position: 'aboveBar', color: t.pnl >= 0 ? '#3ddc84' : '#ff4d5e', shape: 'arrowDown', text: `OUT ${sMoney(t.pnl)}` }); }
+    const a = nearestBar(t.entryT / 1000); if (a != null) mk.push({ time: a, position: 'belowBar', color: '#5aa7ff', shape: 'arrowUp', text: `IN ${t.qty}@${px(t.entry)}` });
+    if (t.exitT) { const b = nearestBar(t.exitT / 1000); if (b != null) mk.push({ time: b, position: 'aboveBar', color: t.pnl >= 0 ? '#4be3a0' : '#ff5c8a', shape: 'arrowDown', text: `OUT ${sMoney(t.pnl)}` }); }
   }
   mk.sort((a, b) => a.time - b.time); cs.setMarkers(mk);
 }
@@ -379,7 +379,7 @@ function renderStrip() {
 function renderWatch() {
   $('#wl').innerHTML = S.watch.map(s => { const q = S.q[s] || {}, ch = q.price != null && q.prev ? (q.price - q.prev) / q.prev * 100 : null;
     return `<tr class="click ${s === S.sym ? 'sel' : ''}" data-s="${esc(s)}"><td><b>${esc(s)}</b></td><td><canvas data-sp="${esc(s)}"></canvas></td><td>${px(q.price)}</td><td class="${ch == null ? 'dim' : ud(ch)}">${pct(ch)}</td><td><span class="x" data-rm="${esc(s)}">✕</span></td></tr>`; }).join('');
-  $$('#wl canvas').forEach(c => { const q = S.q[c.dataset.sp] || {}; spark(c, q.spark, q.price >= q.prev ? '#3ddc84' : '#ff4d5e'); });
+  $$('#wl canvas').forEach(c => { const q = S.q[c.dataset.sp] || {}; spark(c, q.spark, q.price >= q.prev ? '#4be3a0' : '#ff5c8a'); });
 }
 function renderStar() { $('#btnStar').textContent = S.watch.includes(S.sym) ? '★ Watching' : '☆ Watch'; }
 
@@ -623,9 +623,9 @@ function drawFan() {
   const band = (a, b, col) => { x.beginPath(); t.bands.forEach((q, i) => i ? x.lineTo(X(i), Y(q[a])) : x.moveTo(X(i), Y(q[a]))); for (let i = t.bands.length - 1; i >= 0; i--) x.lineTo(X(i), Y(t.bands[i][b])); x.fillStyle = col; x.fill(); };
   band(0, 4, 'rgba(95,224,200,.10)'); band(1, 3, 'rgba(95,224,200,.18)');
   x.lineWidth = .6; for (const s of t.samples.slice(0, 40)) { x.beginPath(); s.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.strokeStyle = 'rgba(139,152,169,.18)'; x.stroke(); }
-  x.beginPath(); t.bands.forEach((q, i) => i ? x.lineTo(X(i), Y(q[2])) : x.moveTo(X(i), Y(q[2]))); x.strokeStyle = '#5fe0c8'; x.lineWidth = 1.6; x.stroke();
+  x.beginPath(); t.bands.forEach((q, i) => i ? x.lineTo(X(i), Y(q[2])) : x.moveTo(X(i), Y(q[2]))); x.strokeStyle = '#ff7a3d'; x.lineWidth = 1.6; x.stroke();
   x.font = '10px JetBrains Mono';
-  [[t.p.target, '#3ddc84', 'target'], [t.p.entry, '#4da3ff', 'entry'], [t.p.stop, '#ff4d5e', 'stop']].forEach(([v, c, n]) => { x.setLineDash([4, 4]); x.strokeStyle = c; x.lineWidth = 1; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(Rr, Y(v)); x.stroke(); x.setLineDash([]); x.fillStyle = c; x.fillText(`${n} ${px(v)}`, Rr + 4, Y(v) + 3); });
+  [[t.p.target, '#4be3a0', 'target'], [t.p.entry, '#5aa7ff', 'entry'], [t.p.stop, '#ff5c8a', 'stop']].forEach(([v, c, n]) => { x.setLineDash([4, 4]); x.strokeStyle = c; x.lineWidth = 1; x.beginPath(); x.moveTo(L, Y(v)); x.lineTo(Rr, Y(v)); x.stroke(); x.setLineDash([]); x.fillStyle = c; x.fillText(`${n} ${px(v)}`, Rr + 4, Y(v) + 3); });
   x.fillStyle = '#5d6b7c'; x.fillText(min2hm(570 + t.startIdx * 5), L, h - 2); x.fillText(min2hm(570 + t.endIdx * 5), Rr - 30, h - 2);
 }
 
@@ -647,7 +647,7 @@ function renderBoard() {
   let tl = [570, 600, 660, 720, 780, 840, 900, 960].map(m => `<span class="tk" style="left:${L(m)}%">${min2hm(m)}</span>`).join('');
   if (nowM >= 570 && nowM <= 960) tl += `<span class="now" style="left:${L(nowM)}%"></span>`;
   tl += T.filter(t => t.date === ny().date).map(t => { const a = ny(new Date(t.entryT)).min, b = t.exitT ? ny(new Date(t.exitT)).min : Math.min(nowM, 960), p = pnl(t);
-    return `<div class="seg" style="margin-left:${L(a)}%;width:${Math.max(.8, L(b) - L(a))}%;background:${t.status === 'open' ? '#4da3ff' : p >= 0 ? '#3ddc84' : '#ff4d5e'}" title="${t.sym} ${min2hm(a)}–${t.exitT ? min2hm(b) : 'open'}">${t.sym} ${sMoney(p)}</div>`; }).join('');
+    return `<div class="seg" style="margin-left:${L(a)}%;width:${Math.max(.8, L(b) - L(a))}%;background:${t.status === 'open' ? '#5aa7ff' : p >= 0 ? '#4be3a0' : '#ff5c8a'}" title="${t.sym} ${min2hm(a)}–${t.exitT ? min2hm(b) : 'open'}">${t.sym} ${sMoney(p)}</div>`; }).join('');
   if (!T.length) tl += '<div class="dim" style="padding:4px 8px;font-size:11px">No trades today. When you place a paper order, each entry and exit shows here on a 9:30–4:00 timeline.</div>';
   $('#timeline').innerHTML = tl;
   $('#board').innerHTML = T.map(t => { const p = pnl(t), r = (live(t) - t.entry) / t.rps, tm = ms => ny(new Date(ms)).hm;
@@ -672,7 +672,7 @@ function renderJournal() {
   const lo = Math.min(...pts), hi = Math.max(...pts), pad = Math.max((hi - lo) * .1, 10), X = i => 8 + i / Math.max(1, pts.length - 1) * (w - 80), Y = v => h - 10 - (v - lo + pad) / (hi - lo + 2 * pad) * (h - 20);
   x.strokeStyle = '#1c2430'; x.fillStyle = '#5d6b7c'; x.font = '10px JetBrains Mono';
   for (let i = 0; i <= 3; i++) { const v = lo - pad + (hi - lo + 2 * pad) * i / 3; x.beginPath(); x.moveTo(8, Y(v)); x.lineTo(w - 72, Y(v)); x.stroke(); x.fillText(money(v), w - 68, Y(v) + 3); }
-  x.beginPath(); pts.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.strokeStyle = net >= 0 ? '#3ddc84' : '#ff4d5e'; x.lineWidth = 1.8; x.stroke();
+  x.beginPath(); pts.forEach((v, i) => i ? x.lineTo(X(i), Y(v)) : x.moveTo(X(i), Y(v))); x.strokeStyle = net >= 0 ? '#4be3a0' : '#ff5c8a'; x.lineWidth = 1.8; x.stroke();
   x.fillStyle = '#8b98a9'; x.fillText('Equity curve (realized, paper)', 10, 12);
 }
 function renderAccount() {

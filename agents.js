@@ -31,15 +31,18 @@ async function fromGitHub(url) {                                   // optional: 
   remote = { url, at: Date.now(), data }; return data;
 }
 
+async function latest() {                                           // the newest research result (this Mac or the GitHub workflow), used by Autopilot
+  const T = targets(), local = readJSON(IDEAS, null), gh = await fromGitHub(T.github_ideas_url);
+  return gh && (!local || gh.at > local.at) ? gh : local;
+}
+
 async function handle(req, res, u, port) {
   if (!u.pathname.startsWith('/api/agents/')) return false;
   if (req.method === 'OPTIONS' || !trusted(req, port)) { send(res, 403, { error: 'forbidden' }); return true; }
   const route = u.pathname.slice(12);
   try {
     if (route === 'ideas') {
-      const T = targets(), local = readJSON(IDEAS, null), gh = await fromGitHub(T.github_ideas_url);
-      const best = gh && (!local || gh.at > local.at) ? gh : local;
-      return send(res, 200, { running: !!running, targets: T, setups: research.SETUPS, nodes: research.NODE_INFO, result: best }), true;
+      return send(res, 200, { running: !!running, targets: targets(), setups: research.SETUPS, nodes: research.NODE_INFO, result: await latest() }), true;
     }
     if (route === 'run' && req.method === 'POST') {
       const b = await readBody(req), watch = Array.isArray(b.watch) ? b.watch.slice(0, 40).map(String) : [];
@@ -50,4 +53,4 @@ async function handle(req, res, u, port) {
     send(res, 404, { error: 'unknown agents route' }); return true;
   } catch (e) { send(res, 500, { error: e.message }); return true; }
 }
-module.exports = { handle };
+module.exports = { handle, latest };

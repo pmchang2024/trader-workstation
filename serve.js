@@ -1,9 +1,9 @@
 // Local server for Trader Workstation: serves the page and proxies read-only Yahoo Finance data (avoids browser CORS blocks).
-const http = require('http'), https = require('https'), fs = require('fs'), path = require('path'), broker = require('./broker.js'), agents = require('./agents.js');
+const http = require('http'), https = require('https'), fs = require('fs'), path = require('path'), broker = require('./broker.js'), agents = require('./agents.js'), autopilot = require('./autopilot.js');
 const PORT = +process.env.PORT || 8781;
 const FILES = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/pulse': ['pulse.html', 'text/html; charset=utf-8'], '/pulse.js': ['pulse.js', 'text/javascript; charset=utf-8'],
-  '/glass.css': ['glass.css', 'text/css; charset=utf-8'], '/simple.js': ['simple.js', 'text/javascript; charset=utf-8'], '/broker-ui.js': ['broker-ui.js', 'text/javascript; charset=utf-8'], '/robinhood-ui.js': ['robinhood-ui.js', 'text/javascript; charset=utf-8'],
+  '/theme.css': ['theme.css', 'text/css; charset=utf-8'], '/simple.js': ['simple.js', 'text/javascript; charset=utf-8'], '/helper.js': ['helper.js', 'text/javascript; charset=utf-8'], '/broker-ui.js': ['broker-ui.js', 'text/javascript; charset=utf-8'], '/robinhood-ui.js': ['robinhood-ui.js', 'text/javascript; charset=utf-8'],
   '/agents-ui.js': ['agents-ui.js', 'text/javascript; charset=utf-8'],
   '/quant': ['quant.html', 'text/html; charset=utf-8'], '/quant.js': ['quant.js', 'text/javascript; charset=utf-8'],
   '/terminal': ['terminal.html', 'text/html; charset=utf-8'], '/terminal.js': ['terminal.js', 'text/javascript; charset=utf-8'] };
@@ -58,6 +58,7 @@ http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x'), q = k => u.searchParams.get(k) || '';
   if (u.pathname.startsWith('/api/broker/')) return broker.handle(req, res, u, PORT);
   if (u.pathname.startsWith('/api/agents/')) return agents.handle(req, res, u, PORT);
+  if (u.pathname.startsWith('/api/auto/')) return autopilot.handle(req, res, u, PORT);
   switch (u.pathname) {
     case '/api/chart': {
       const s = q('symbol'), i = q('interval'), r = q('range');

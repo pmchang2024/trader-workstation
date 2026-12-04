@@ -33,7 +33,7 @@ final class DataServer {
     }
 
     static func isUp() -> Bool {
-        guard let url = URL(string: "\(BASE)/glass.css") else { return false }
+        guard let url = URL(string: "\(BASE)/theme.css") else { return false }
         var req = URLRequest(url: url); req.timeoutInterval = 0.6
         let sem = DispatchSemaphore(value: 0); var ok = false
         URLSession.shared.dataTask(with: req) { _, resp, _ in ok = (resp as? HTTPURLResponse)?.statusCode == 200; sem.signal() }.resume()

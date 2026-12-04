@@ -20,11 +20,10 @@ const say = (t, c = 'y') => { $('#msg').className = c; $('#msg').textContent = t
 
 const C = { or: '#ff7a3d', bl: '#5aa7ff', pk: '#ff5c8a', gr: '#4be3a0', yl: '#ffd23f', vi: '#b08cff', cy: '#52d6e8', dim: '#55627a', mid: '#93a1b6' };
 const MARKETS = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq 100'], ['DIA', 'Dow'], ['IWM', 'Small caps']];
-const T = { sym: (new URLSearchParams(location.search).get('sym') || LS.get('sym', 'SPY')).toUpperCase(), q: {}, agents: null, news: [], newsMode: 'top', broker: null, pos: [], busy: false, name: '', lastAt: 0, seen: null, watch: {} };
+const T = { sym: (new URLSearchParams(location.search).get('sym') || LS.get('sym', 'SPY')).toUpperCase(), q: {}, agents: null, news: [], newsMode: 'top', broker: null, pos: [], busy: false, name: '', lastAt: 0, seen: null, watch: {}, auto: null, autoSeen: null };
 const watch = () => LS.get('watch', ['SPY', 'QQQ', 'AAPL', 'NVDA', 'TSLA', 'MSFT', 'AMZN', 'META', 'AMD', 'GOOGL']).filter(s => SYMRE.test(s));
 const ideas = () => { const dis = new Set(LS.get('ideas.dismissed', [])); return (T.agents?.result?.ideas || []).filter(i => !dis.has(i.id)); };
 const universe = () => [...new Set([...(T.agents?.targets?.symbols || []), ...watch(), ...(T.agents?.result?.brief?.added || [])])].slice(0, 44);
-const autoOn = () => { const st = LS.get('auto.status', null); return st && st.on && Date.now() - st.t < 60000 ? st : null; };
 
 // ---------- live log ----------
 const LOG = [];
@@ -49,10 +48,11 @@ const HUBS = [                                                                  
   ['remember', 'WRITE TO MEMORY', 'agent', .87, .38, 'or', "Write today's ideas into memory"],
   ['brief', 'NEWS VS CHARTS', 'agent', .95, .17, 'or', 'Compare the news with each chart'],
   ['ideas', 'IDEAS', 'out', .93, .86, 'gr', 'The ideas that passed, watched against live prices'],
-  ['auto', 'AUTOPILOT', 'out', .70, .92, 'yl', 'Buys ideas on the practice account when you turn it on in the Workstation'],
+  ['auto', 'AUTOPILOT', 'out', .70, .92, 'yl', 'Buys ideas on the practice account when you turn it on'],
   ['acct', 'ACCOUNT', 'out', .50, .92, 'gr', 'Your account and open positions'],
 ].map(([id, label, kind, x, y, col, what]) => ({ id, label, kind, x, y, col: C[col], what, state: 'idle', note: '', ms: null, flash: 0, every: 0, next: 0, hot: 0 }));
 const HUB = Object.fromEntries(HUBS.map(h => [h.id, h]));
+window.HUB_INFO = id => HUB[id];                                                // the desk helper (helper.js) reads this to explain an agent
 const EDGES = [['targets', 'universe'], ['universe', 'morning'], ['feeds', 'morning'], ['morning', 'quant'], ['prices', 'quant'], ['quant', 'setups'], ['setups', 'news'], ['news', 'plan'], ['plan', 'recall'], ['memory', 'recall'],
   ['recall', 'rank'], ['rank', 'remember'], ['remember', 'memory', .25], ['remember', 'brief'], ['rank', 'ideas'], ['ideas', 'auto'], ['auto', 'acct']].map(([a, b, bend]) => ({ a: HUB[a], b: HUB[b], bend: bend ?? .12, hot: 0 }));
 const cv = $('#g'), cx = cv.getContext('2d'), G = { W: 0, H: 0, dpr: 1, sats: [], xl: [], pulses: [], sel: null, last: 0, playing: false, signals: 0 };
@@ -120,7 +120,9 @@ setInterval(() => { const now = performance.now(); if (!document.hidden && now -
 function nearest(ev) { const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top; let best = null, bd = 16 * 16;
   for (const h of HUBS) { const d = (h.px - x) ** 2 + (h.py - y) ** 2; if (d < bd) { bd = d; best = { hub: h }; } } if (best) return best; bd = 64;
   for (const s of G.sats) { const d = (s.x - x) ** 2 + (s.y - y) ** 2; if (d < bd) { bd = d; best = { sat: s }; } } return best; }
-cv.addEventListener('mousemove', ev => { const n = nearest(ev), tip = $('#gtip'); cv.style.cursor = n ? 'pointer' : 'crosshair'; if (!n) return tip.style.display = 'none';
+cv.addEventListener('mousemove', ev => { const n = nearest(ev), tip = $('#gtip'); cv.style.cursor = n ? 'pointer' : 'crosshair';
+  if (n) cv.dataset.tip = n.hub ? `${n.hub.label}: ${n.hub.what}.${n.hub.note ? ' Last time: ' + n.hub.note + '.' : ''}` : n.sat.tip || ''; else delete cv.dataset.tip;   // the desk helper says this
+  if (!n || (window.__sterlingOn && window.__sterlingOn())) return tip.style.display = 'none';
   tip.textContent = n.hub ? `${n.hub.label}: ${n.hub.note || n.hub.what}` : n.sat.tip || ''; tip.style.display = 'block'; const r = cv.getBoundingClientRect(), x = ev.clientX - r.left, y = ev.clientY - r.top;
   tip.style.left = Math.min(x + 12, G.W - tip.offsetWidth - 4) + 'px'; tip.style.top = (y + 14 + tip.offsetHeight > G.H ? y - tip.offsetHeight - 8 : y + 14) + 'px'; });
 cv.addEventListener('mouseleave', () => $('#gtip').style.display = 'none');
@@ -239,7 +241,7 @@ function renderMem() {
   HUB.memory.note = `${M.replayed} replayed + ${M.live} real ideas remembered`;
 }
 function renderHead() {
-  const r = T.agents?.result, M = r?.memory, b = T.broker, n = ny(), wk = !['Sat', 'Sun'].includes(n.wd), open = b?.clock ? b.clock.is_open : wk && n.min >= 570 && n.min < 960, B = r?.brief, au = autoOn();
+  const r = T.agents?.result, M = r?.memory, b = T.broker, n = ny(), wk = !['Sat', 'Sun'].includes(n.wd), open = b?.clock ? b.clock.is_open : wk && n.min >= 570 && n.min < 960, B = r?.brief, au = T.auto?.on;
   $('#stS').textContent = universe().length || '—'; $('#stH').textContent = T.news.length || '—'; $('#stI').textContent = r ? ideas().length : '—'; $('#stM').textContent = M ? (M.replayed + M.live).toLocaleString('en-US') : '—';
   $('#status').innerHTML = `MARKET <span class="${open ? 'up' : 'w'}">${open ? 'OPEN' : wk && n.min < 570 ? 'OPENS 09:30 ET' : 'CLOSED'}</span> · NEWS <span class="w">${B ? esc(B.mood.word) : '—'}</span> · AUTOPILOT <span class="${au ? 'up' : 'w'}">${au ? 'ON' : 'off'}</span> · BROKER <span class="w">${b?.connected ? 'Alpaca ' + esc(b.mode) : 'not connected'}</span>`;
   $('#brLine').innerHTML = B ? `<span class="y">MORNING BRIEF</span> ${esc(B.market?.line || '')}${B.topics.length ? ` <span class="d">Talk of the day: ${B.topics.map(([t, c]) => `${esc(t)} ${c}`).join(' · ')}</span>` : ''}` : '';
@@ -280,14 +282,52 @@ async function broker() {
   const was = G.sats.filter(s => s.h.id === 'acct').length; renderAccount(); renderHead(); renderList(); if (was !== T.pos.length) rebuild();
 }
 function renderAccount() {
-  const b = T.broker, au = autoOn(), logd = LS.get('auto.log', []).filter(x => x.date === ny().date); let acct, pos;
+  const b = T.broker; let acct, pos;
   if (b?.connected) { const a = b.account, day = a.equity - a.last_equity; $('#stVl').textContent = `ACCOUNT · ${b.mode.toUpperCase()}`; $('#stV').textContent = '$' + nf(a.equity, 0);
     acct = `Alpaca ${esc(b.mode)} · <span class="w">$${nf(a.equity)}</span> · today <span class="${ud(day)}">${day >= 0 ? '+' : '−'}$${nf(Math.abs(day))}</span>`; HUB.acct.note = `$${nf(a.equity)} · ${T.pos.length} open position${T.pos.length === 1 ? '' : 's'}`;
     pos = T.pos.length ? T.pos.map(p => `<span data-sym="${esc(p.symbol)}"><span class="w">${esc(p.symbol)}</span> ×${p.qty} <span class="${ud(p.pl)}">${p.pl >= 0 ? '+' : '−'}$${nf(Math.abs(p.pl))}</span></span>`).join(' · ') : 'none';
   } else { const open = LS.get('trades', []).filter(t => t.status === 'open'), cash = LS.get('cash', LS.get('cfg', {}).budget ?? 5000), mv = open.reduce((s, t) => s + t.qty * (T.q[t.sym]?.price ?? t.entry), 0); $('#stVl').textContent = 'PRACTICE ACCOUNT'; $('#stV').textContent = '$' + nf(cash + mv, 0);
     acct = `practice account · <span class="w">$${nf(cash + mv)}</span>`; HUB.acct.note = `practice account $${nf(cash + mv)}`; pos = open.length ? open.map(t => `<span data-sym="${esc(t.sym)}"><span class="w">${esc(t.sym)}</span> ×${t.qty}</span>`).join(' · ') : 'none'; }
-  HUB.auto.note = au ? `ON · ${au.state || 'watching'}` : 'off'; HUB.auto.state = au ? 'work' : 'idle';
-  $('#acct').innerHTML = `<span class="y">AUTOPILOT</span> ${au ? `<span class="up">ON</span> · ${esc(au.state || '')}` : 'off · turn it on in the Workstation (practice account only)'}${logd.length ? ` · today: ${logd.map(x => `${esc(x.sym)} ×${x.qty}`).join(', ')}` : ''}<br><span class="y">ACCOUNT</span> ${acct} · positions: ${pos}`;
+  $('#acct').innerHTML = `<span class="y">ACCOUNT</span> ${acct} · positions: ${pos}`; renderAuto();
+}
+
+// ---------- Autopilot (Alpaca paper only; the engine runs in the local server, this page switches it and shows what it does) ----------
+const autoBody = () => ({ cfg: LS.get('cfg', {}), minScore: +$('#auMin').value || 70, dismissed: LS.get('ideas.dismissed', []).slice(-150) });
+function renderAuto() {
+  const a = T.auto, on = !!a?.on, L = a?.limits, used = a?.today || [];
+  $('#kAuto').textContent = on ? '● AUTOPILOT: ON' : '○ AUTOPILOT: OFF'; $('#kAuto').classList.toggle('on', on);
+  $('#auBox').classList.toggle('on', on); $('#auBtn').textContent = on ? '■ STOP' : 'TURN ON'; $('#auBtn').className = on ? 'k stop' : 'k go';
+  $('#auState').innerHTML = on ? `<span class="up">ON</span> · ${esc(a.state || 'starting…')}` : 'off';
+  $('#auMsg').innerHTML = (on && L ? `Buying ideas scoring <span class="w">${L.minScore}+</span> on the practice account · up to <span class="w">${L.trades}</span> trades a day · <span class="w">$${nf(L.lossEach, 0)}</span> max loss each · <span class="w">$${nf(L.lossDay, 0)}</span> a day · entries ${esc(L.from)}–${esc(L.to)} ET · all sold by ${esc(L.flat)} ET.`
+    : 'When on, it buys ideas on your Alpaca practice account when a price climbs above its buy level, with the stop and goal attached, inside the limits in your Rules. It keeps running while the app is open. It cannot trade real money.')
+    + ` Today: ${used.length ? used.map(x => `<span class="w" data-sym="${esc(x.sym)}">${esc(x.sym)}</span> ×${x.qty}`).join(', ') : 'no trades'}.`;
+  HUB.auto.note = on ? `ON · ${a.state || 'starting'}` : 'off'; HUB.auto.state = on ? 'work' : 'idle';
+}
+async function autoPoll() {
+  try { T.auto = await get('/api/auto/status', true); } catch (e) { return; }
+  const first = T.autoSeen == null, fresh = T.auto.events.filter(e => e.t > (T.autoSeen || 0));
+  for (const e of fresh) { log('AUTOPILOT', esc(e.text), e.kind === 'buy' ? 'gr' : e.kind === 'error' ? 'pk' : 'yl', e.t);
+    if (!first && e.kind === 'buy') { pulse('ideas', 'auto', C.yl, 3); pulse('auto', 'acct', C.gr, 4, 200); flash('auto'); say(`Autopilot bought ${e.sym} (paper)`, 'up'); }
+    if (!first && e.kind === 'flat') pulse('auto', 'acct', C.yl, 2); }
+  T.autoSeen = fresh.length ? fresh.at(-1).t : T.autoSeen || 0;
+  if (!first && fresh.some(e => e.kind === 'buy' || e.kind === 'flat')) broker();
+  renderAuto(); renderHead(); renderList();
+}
+const ask = (title, html, yes) => new Promise(done => { $('#askT').textContent = title; $('#askText').innerHTML = html; $('#askYes').textContent = yes; $('#ask').classList.add('on');
+  const end = v => { $('#ask').classList.remove('on'); $('#askYes').onclick = $('#askNo').onclick = null; done(v); }; $('#askYes').onclick = () => end(true); $('#askNo').onclick = () => end(false); });
+async function toggleAuto(want) {
+  try {
+    const on = !!T.auto?.on; if ((want === 'ON' && on) || (want === 'OFF' && !on)) return say('Autopilot is already ' + (on ? 'on' : 'off'));
+    if (on) { await post('/api/auto/stop'); say('Autopilot turned off. Open trades keep their stop and goal at Alpaca.'); return autoPoll(); }
+    const body = autoBody(), k = await post('/api/auto/check', body), L = k.limits;
+    if (!k.connected) return say('Connect an Alpaca paper account first: PLAN A TRADE, then the Broker box', 'dn');
+    if (k.mode !== 'paper') return say('Autopilot is for the practice account only. Connect your Alpaca Paper keys.', 'dn');
+    const ok = await ask('TURN ON AUTOPILOT · ALPACA PAPER ACCOUNT', `It will buy ideas scoring <b>${L.minScore}+</b> when they trade above their buy level, with a stop and a goal attached.<br><br>
+      Limits from your Rules: <b>${L.trades}</b> trades a day · <b>$${nf(L.lossEach, 0)}</b> max loss each · <b>$${nf(L.lossDay, 0)}</b> a day · entries ${esc(L.from)}–${esc(L.to)} ET · everything sold by <b>${esc(L.flat)} ET</b>.<br><br>
+      <span class="y">Practice money only.</span> It keeps running on every page until you turn it off or quit the app. Prices can be delayed, so entries can be late.`, 'YES, TURN IT ON');
+    if (!ok) return;
+    await post('/api/auto/start', body); say('Autopilot is on (practice account)', 'up'); autoPoll();
+  } catch (e) { say('Autopilot: ' + e.message, 'dn'); log('AUTOPILOT', esc(e.message), 'pk'); }
 }
 
 // ---------- command line ----------
@@ -295,6 +335,7 @@ function run(text) {
   const parts = text.trim().toUpperCase().split(/\s+/).filter(Boolean); if (!parts.length) return;
   const VERB = { T: 'TRADE', TRADE: 'TRADE', WS: 'TRADE', Q: 'QUANT', QUANT: 'QUANT', N: 'NEWS', NEWS: 'NEWS', TOP: 'TOP', RUN: 'RUN', HELP: 'HELP', '?': 'HELP', HOME: 'HOME', ADD: 'ADD', DEL: 'DEL' };
   let sym = null, verb = null;
+  if (parts[0] === 'AUTO' || parts[0] === 'AUTOPILOT') return toggleAuto(parts[1]);
   if (/^[1-9]$/.test(parts[0])) { const i = ideas()[+parts[0] - 1]; if (!i) return say('No idea number ' + parts[0], 'dn'); return location.href = `/?sym=${encodeURIComponent(i.sym)}&idea=${encodeURIComponent(i.id)}`; }
   if (VERB[parts[0]] && parts.length === 1) verb = VERB[parts[0]]; else { sym = parts[0]; verb = VERB[parts[1]] || null; if (parts[1] && !verb) return say('Unknown command: ' + parts[1] + ' · type HELP', 'dn'); }
   if (sym && !SYMRE.test(sym)) return say('Not a ticker: ' + sym, 'dn');
@@ -313,7 +354,9 @@ function run(text) {
   }
 }
 $('#cmd').addEventListener('keydown', e => { if (e.key === 'Enter') { run($('#cmd').value); $('#cmd').value = ''; } if (e.key === 'Escape') { $('#cmd').value = ''; $('#help').classList.remove('on'); } });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') $('#help').classList.remove('on'); if (e.target === $('#cmd') || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key.length === 1) $('#cmd').focus(); });
+$('#auMin').value = LS.get('auto.min', 70);
+$('#auMin').onchange = () => { LS.set('auto.min', clamp(+$('#auMin').value || 70, 50, 100)); $('#auMin').value = LS.get('auto.min', 70); if (T.auto?.on) post('/api/auto/start', autoBody()).then(autoPoll).catch(() => {}); };
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { $('#help').classList.remove('on'); if ($('#ask').classList.contains('on')) $('#askNo').click(); } if (e.target.tagName === 'INPUT' || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key.length === 1) $('#cmd').focus(); });
 document.addEventListener('click', e => {
   const k = e.target.closest('[data-cmd]'); if (k) return run(k.dataset.cmd);
   const h = e.target.closest('[data-hub]'); if (h) return select(HUB[h.dataset.hub]);
@@ -326,6 +369,6 @@ window.addEventListener('storage', () => { renderAccount(); renderIdeas(); rende
 setInterval(() => { $('#clock').textContent = ny().hms + ' ET'; }, 1000);
 log('START', 'home screen opened: watching prices every 15 s and news every 2 min', 'cy');
 $('#gState').textContent = 'idle · watching prices and news'; renderList(); renderSteps(); security(T.sym);
-agents().then(() => { quotes(); morning(); }); news(); broker();
+agents().then(() => { quotes(); morning(); }); news(); broker(); autoPoll(); setInterval(autoPoll, 10000);
 setInterval(quotes, 15000); setInterval(() => security(T.sym, true), 60000); setInterval(news, 120000); setInterval(broker, 20000);
 setInterval(async () => { await agents(); await morning(); const m = T.agents?.targets?.auto_minutes, r = T.agents?.result; if (m > 0 && !T.busy && !G.playing && (!r || Date.now() - r.at > m * 60000)) runResearch(); }, 60000);
