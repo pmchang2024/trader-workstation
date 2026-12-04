@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quant Lab</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.plot.ly/plotly-2.35.2.min.js" charset="utf-8"></script>
+<style>
+:root{--bg:#07090c;--panel:#0d1117;--panel2:#10161e;--line:#1c2430;--dim:#5d6b7c;--mid:#8b98a9;--text:#c9d4e0;--green:#3ddc84;--red:#ff4d5e;--teal:#5fe0c8;--amber:#ffb020;--blue:#4da3ff;--violet:#c38cff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg)}
+body{color:var(--text);font:12px/1.45 'JetBrains Mono',ui-monospace,monospace;padding:10px;min-height:100vh}
+a{color:var(--blue);text-decoration:none}
+button,input,select{background:var(--panel2);color:var(--text);border:1px solid var(--line);font:inherit;padding:5px 9px;border-radius:4px}
+button{cursor:pointer;white-space:nowrap}
+input:focus{outline:none}
+.up{color:var(--green)!important}.dn{color:var(--red)!important}.am{color:var(--amber)}.dim{color:var(--dim)}.mid{color:var(--mid)}
+.lbl{color:var(--dim);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:3px;padding:1px 7px;font-size:10px;font-weight:600}
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+.logo{width:24px;height:24px;border-radius:5px;background:var(--teal);display:grid;place-items:center;color:#000;font-weight:800}
+.top h1{font-size:14px;letter-spacing:.08em}
+.sp{flex:1}
+.ctl{display:grid;grid-template-columns:120px 110px 110px minmax(0,1fr) auto;gap:10px;align-items:end}
+.ctl label{display:flex;flex-direction:column;gap:3px;font-size:10px;color:var(--mid)}
+.ctl input,.ctl select{width:100%;text-transform:uppercase}
+.q2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.plot{height:440px;width:100%}
+.plot.sm{height:360px}
+.res{font-size:13px;line-height:1.55;color:#fff;margin:2px 0 6px;font-family:'Inter',sans-serif}
+.res b{font-weight:700}
+.how{font-size:11px;line-height:1.5;color:var(--dim);margin-top:6px}
+.kv{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.kv div{border:1px solid var(--line);border-radius:10px;padding:7px 9px}
+.kv span{display:block;font-size:10px;color:var(--dim)}
+.kv b{font-size:14px;color:#fff}
+.kv em{display:block;font-style:normal;font-size:10px;color:var(--mid);font-family:'Inter',sans-serif}
+table{width:100%;border-collapse:collapse}
+td,th{padding:4px 6px;border-bottom:1px solid #121922;text-align:right;white-space:nowrap}
+td:first-child,th:first-child{text-align:left}
+th{color:var(--dim);font-weight:400;font-size:10px}
+#banner{display:none;border:1px solid var(--red);color:var(--red);border-radius:6px;padding:10px 12px;margin-bottom:8px}
+.foot{color:var(--dim);font-size:10px;margin-top:12px;line-height:1.6}
+@media(max-width:1100px){.q2{grid-template-columns:1fr}.kv{grid-template-columns:repeat(2,1fr)}.ctl{grid-template-columns:1fr 1fr}}
+</style>
+<link rel="stylesheet" href="/glass.css">
+</head>
+<body>
+<div class="top">
+  <div class="logo">∑</div>
+  <h1>QUANT // LAB</h1>
+  <span class="pill" id="status">loading…</span>
+  <span class="sp"></span>
+  <a href="/pulse"><button>📰 Market Pulse</button></a>
+  <a href="/"><button>← Workstation</button></a>
+</div>
+<div id="banner"></div>
+
+<div class="card">
+  <form class="ctl" id="ctl">
+    <label>Stock<input id="qSym" maxlength="10"></label>
+    <label>History<select id="qRange"><option value="1y">1 year</option><option value="2y" selected>2 years</option><option value="5y">5 years</option></select></label>
+    <label>Safe rate %<input id="qRf" type="number" step="0.1" value="4"></label>
+    <label>Basket for the portfolio charts (up to 12, commas)<input id="qBasket"></label>
+    <button class="pri">Run the numbers</button>
+  </form>
+</div>
+
+<div class="card" style="margin-top:12px">
+  <div class="ph"><span class="lbl" style="color:#fff">Risk report · <span id="rSym">—</span></span><span class="dim" style="font-size:10px">daily closes · compared with SPY</span></div>
+  <div class="res" id="rRes">—</div>
+  <div class="kv" id="rKv"></div>
+</div>
+
+<div class="q2">
+  <div class="card">
+    <div class="ph"><span class="lbl" style="color:#fff">1 · Where could the price go? · 3D</span><span class="dim" style="font-size:10px"><span id="mcN">12,000</span> simulated paths · next 3 months</span></div>
+    <div class="res" id="mcRes">—</div>
+    <div class="plot" id="mcPlot"></div>
+    <div class="how">Each run strings together real past daily moves in random order. The hill shows where the runs landed each day: tall = the most likely prices for that day (100 = that day's most common price). The hill spreads out over time because the future gets less certain. Drag to spin, scroll to zoom. A simulation, not a prediction.</div>
+  </div>
+  <div class="card">
+    <div class="ph"><span class="lbl" style="color:#fff">2 · How jumpy has it been? · 3D</span><span class="dim" style="font-size:10px">volatility surface · yearly %</span></div>
+    <div class="res" id="volRes">—</div>
+    <div class="plot" id="volPlot"></div>
+    <div class="how">Volatility = how much the price swings. Left to right is time. Front to back is how many days are averaged (5 = last week, 120 = last 6 months). Peaks are stormy stretches; valleys are calm ones.</div>
+  </div>
+  <div class="card">
+    <div class="ph"><span class="lbl" style="color:#fff">3 · Does a simple rule work? · 3D</span><span class="dim" style="font-size:10px">moving-average crossover backtest</span></div>
+    <div class="res" id="stRes">—</div>
+    <div class="plot" id="stPlot"></div>
+    <div class="how">The rule: hold the stock when its fast average is above its slow average, sit in cash otherwise. Every point is one pair of averages tested on the past; height = score (return for the risk taken, called Sharpe), lightly smoothed so the shape is easy to read. A wide plateau is more believable than one lonely spike. No trading costs, and a rule tuned to the past often fails later.</div>
+  </div>
+  <div class="card">
+    <div class="ph"><span class="lbl" style="color:#fff">4 · Best mix of your stocks · 3D</span><span class="dim" style="font-size:10px">12,000 random portfolios</span></div>
+    <div class="res" id="pfRes">—</div>
+    <div class="plot" id="pfPlot"></div>
+    <div class="how">Each dot is one way to split money across your basket. Left-right = risk (swings), front-back = yearly return, height and color = score (return per unit of risk). ◆ best score, ● calmest, ✕ equal split. Based on the past only.</div>
+  </div>
+  <div class="card">
+    <div class="ph"><span class="lbl" style="color:#fff">Mix details</span><span class="dim" style="font-size:10px">weights in %</span></div>
+    <div class="scroll"><table id="pfTable"></table></div>
+    <div class="how">"Best score" leans on whatever did well lately, which can reverse. Treat it as a description of the past.</div>
+  </div>
+  <div class="card">
+    <div class="ph"><span class="lbl" style="color:#fff">5 · Do they move together?</span><span class="dim" style="font-size:10px">correlation of daily moves</span></div>
+    <div class="res" id="coRes">—</div>
+    <div class="plot sm" id="coPlot"></div>
+    <div class="how">+1 = always move together, 0 = unrelated, −1 = opposite. Stocks that move together don't protect each other in a drop.</div>
+  </div>
+</div>
+
+<div class="foot">
+  Data: Yahoo Finance daily closes (adjusted for splits and dividends), free and unofficial. Everything here is computed from past prices in your browser. Simulations and backtests describe the past; they do not predict the future. Not financial advice.
+</div>
+<script src="/quant.js"></script>
+<script src="/simple.js"></script>
+</body>
+</html>

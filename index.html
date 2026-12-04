@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trader Workstation</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/lightweight-charts@4.1.3/dist/lightweight-charts.standalone.production.js"></script>
+<style>
+:root{--bg:#07090c;--panel:#0d1117;--panel2:#10161e;--line:#1c2430;--dim:#5d6b7c;--mid:#8b98a9;--text:#c9d4e0;--green:#3ddc84;--red:#ff4d5e;--teal:#5fe0c8;--amber:#ffb020;--blue:#4da3ff;--violet:#c38cff}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg)}
+body{color:var(--text);font:12px/1.45 'JetBrains Mono',ui-monospace,monospace;padding:10px;min-height:100vh}
+a{color:var(--blue);text-decoration:none} a:hover{text-decoration:underline}
+button,input,select{background:var(--panel2);color:var(--text);border:1px solid var(--line);font:inherit;padding:5px 9px;border-radius:4px}
+button{cursor:pointer;white-space:nowrap} button:hover{border-color:var(--teal)} button:disabled{opacity:.4;cursor:not-allowed}
+button.pri{background:#0f3a24;border-color:var(--green);color:var(--green);font-weight:600}
+button.dng{border-color:#7a2430;color:var(--red)}
+button.on{border-color:var(--green);color:var(--green)}
+input:focus,select:focus{outline:none;border-color:var(--teal)}
+.up{color:var(--green)!important}.dn{color:var(--red)!important}.am{color:var(--amber)}.dim{color:var(--dim)}.mid{color:var(--mid)}.bl{color:var(--blue)}
+.lbl{color:var(--dim);font-size:10px;letter-spacing:.1em;text-transform:uppercase}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 10px;min-width:0}
+.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;gap:8px;flex-wrap:wrap}
+.pill{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:3px;padding:1px 7px;font-size:10px;font-weight:600}
+.pill.g{border-color:var(--green);color:var(--green)}.pill.r{border-color:var(--red);color:var(--red)}.pill.a{border-color:var(--amber);color:var(--amber)}
+.dot{width:6px;height:6px;border-radius:50%;background:currentColor;animation:blink 1.2s infinite}@keyframes blink{50%{opacity:.25}}
+table{width:100%;border-collapse:collapse}
+th{color:var(--dim);font-size:10px;font-weight:400;text-align:right;padding:4px 6px;border-bottom:1px solid var(--line);white-space:nowrap;text-transform:uppercase;letter-spacing:.06em}
+td{text-align:right;padding:5px 6px;border-bottom:1px solid #121922;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+tr.click{cursor:pointer} tr.click:hover td{background:#111922}
+.scroll{overflow:auto}
+/* top */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.logo{width:24px;height:24px;border-radius:5px;background:var(--green);display:grid;place-items:center;color:#000;font-weight:800}
+.top h1{font-size:14px;letter-spacing:.08em}
+.search{position:relative}
+.search input{width:240px}
+.sugg{position:absolute;top:100%;left:0;right:0;background:var(--panel);border:1px solid var(--line);border-radius:4px;z-index:50;display:none;max-height:320px;overflow:auto}
+.sugg div{padding:6px 8px;cursor:pointer;display:flex;gap:8px} .sugg div:hover,.sugg div.act{background:#132030}
+.sp{flex:1}
+.strip{display:grid;grid-template-columns:repeat(9,1fr);gap:6px;margin-bottom:8px}
+.strip .card{padding:6px 8px;cursor:pointer}
+.strip b{display:block;font-size:13px;color:#fff}
+/* grid */
+.grid{display:grid;grid-template-columns:250px minmax(0,1fr) 360px;gap:8px;align-items:start}
+.col{display:flex;flex-direction:column;gap:8px;min-width:0}
+/* watchlist */
+.wl td{padding:4px 4px}
+.wl canvas{width:56px;height:18px;display:block}
+.wl .x{opacity:0;color:var(--dim);cursor:pointer;padding:0 2px} .wl tr:hover .x{opacity:1}
+.wl tr.sel td{background:#0f1c28}
+/* symbol header */
+.symh{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.symh .px{font-size:30px;font-weight:800;color:#fff;line-height:1}
+.symh .nm{font-size:16px;font-weight:800;color:#fff}
+.kv{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px 12px;margin-top:8px}
+.kv div span{display:block;color:var(--dim);font-size:10px}
+.toolbar{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.toolbar button{padding:3px 8px;font-size:11px}
+#chartWrap{position:relative}
+#chart{height:380px} #rsi{height:80px} #macd{height:90px}
+.paneL{position:absolute;left:6px;top:2px;font-size:10px;color:var(--dim);z-index:3;pointer-events:none}
+#ohlc{position:absolute;left:8px;top:6px;z-index:3;font-size:11px;pointer-events:none;background:rgba(7,9,12,.7);padding:2px 6px;border-radius:3px}
+#clickMenu{position:absolute;z-index:20;display:none;background:var(--panel);border:1px solid var(--teal);border-radius:5px;padding:6px;gap:4px;flex-direction:column;font-size:11px}
+#clickMenu button{font-size:11px;padding:3px 8px;text-align:left}
+/* board */
+.sumrow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.sumrow .card{padding:6px 8px;background:var(--panel2)}
+.sumrow b{display:block;font-size:16px;color:#fff}
+.timeline{position:relative;height:auto;min-height:28px;background:var(--panel2);border:1px solid var(--line);border-radius:4px;margin-bottom:8px;padding:16px 0 4px}
+.timeline .tk{position:absolute;top:0;font-size:9px;color:var(--dim);transform:translateX(-50%)}
+.timeline .seg{position:relative;height:12px;border-radius:2px;margin:3px 0;font-size:9px;line-height:12px;color:#000;padding:0 4px;white-space:nowrap;overflow:visible;min-width:6px}
+.timeline .now{position:absolute;top:14px;bottom:0;width:1px;background:var(--amber)}
+.tag{display:inline-block;font-size:9px;border-radius:3px;padding:0 5px;border:1px solid var(--line);color:var(--mid);margin-left:3px}
+.tag.g{border-color:#1f6b3e;color:var(--green)}.tag.r{border-color:#7a2430;color:var(--red)}.tag.a{border-color:#7a5a10;color:var(--amber)}.tag.b{border-color:#1d4b7a;color:var(--blue)}
+/* plan */
+.step{border:1px solid var(--line);border-radius:5px;padding:8px;margin-bottom:6px;background:var(--panel2)}
+.step h3{font-size:11px;letter-spacing:.06em;display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;color:#fff}
+.step h3 i{font-style:normal;color:var(--dim);font-weight:400}
+.frm{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+.frm label{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--dim)}
+.frm input,.frm select{width:100%;padding:4px 6px}
+.msg{font-size:11px;margin-top:6px;white-space:pre-wrap}
+.chk{display:flex;gap:6px;font-size:11px;padding:2px 0}
+.chk b{width:44px;flex:none}
+.bar{height:8px;display:flex;border-radius:3px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%}
+.ticket{border:1px dashed var(--amber);border-radius:5px;padding:8px;font-size:11px;white-space:pre-wrap;margin:6px 0;color:#e8d9b5}
+/* tabs */
+.tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.tabs button{font-size:11px}
+.tabs button.on{background:#0f1c28}
+.pane{display:none} .pane.on{display:block}
+#log{height:220px;overflow:auto;background:#05070a;border:1px solid var(--line);border-radius:5px;padding:8px;font-size:11px;white-space:pre-wrap;color:#9fb0c2}
+#log .t{color:var(--dim)}
+.news a{display:block;color:var(--text);padding:6px 0;border-bottom:1px solid #121922}
+.news a:hover{color:#fff;text-decoration:none}
+.news small{color:var(--dim);display:block;font-size:10px;margin-top:2px}
+.tiles{display:grid;grid-template-columns:repeat(10,1fr);gap:5px}
+.tile{border-radius:4px;padding:5px 4px;text-align:center;border:1px solid}
+.tile.u{background:#0f2a1a;border-color:#1f6b3e}.tile.d{background:#2c1015;border-color:#7a2430}
+.tile b{display:block;font-size:12px}.tile span{font-size:9px;color:var(--dim)}
+#torus{height:300px;cursor:grab;width:100%;display:block}
+#equity{height:200px;width:100%;display:block}
+/* toast & modal */
+#toasts{position:fixed;right:14px;bottom:14px;display:flex;flex-direction:column;gap:6px;z-index:100}
+.toast{background:var(--panel);border:1px solid var(--teal);border-radius:5px;padding:8px 12px;max-width:360px;box-shadow:0 6px 24px rgba(0,0,0,.5);animation:in .2s}
+.toast.r{border-color:var(--red)}.toast.g{border-color:var(--green)}.toast.a{border-color:var(--amber)}
+@keyframes in{from{transform:translateY(10px);opacity:0}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:90;padding:16px}
+.modal.on{display:flex}
+.modal .card{max-width:560px;width:100%;max-height:90vh;overflow:auto;padding:16px}
+.foot{color:var(--dim);font-size:10px;margin-top:10px;line-height:1.6}
+@media(max-width:1400px){.grid{grid-template-columns:230px minmax(0,1fr) 330px}.strip{grid-template-columns:repeat(5,1fr)}.strip .card:nth-child(n+6){display:none}}
+@media(max-width:1100px){.grid{grid-template-columns:1fr}.kv{grid-template-columns:repeat(3,1fr)}.sumrow{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:600px){body{padding:16px}.strip{grid-template-columns:repeat(3,1fr)}.strip .card:nth-child(n+4){display:none}.search input{width:150px}.kv{grid-template-columns:repeat(2,1fr)}.sumrow{grid-template-columns:repeat(2,1fr)}.tiles{grid-template-columns:repeat(5,1fr)}#chart{height:300px}}
+.lean-top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+.lean-label{font-size:22px;font-weight:800;letter-spacing:-.01em;color:#fff}
+.lean-tfs{display:flex;gap:6px;flex-wrap:wrap}
+.lean-tfs div{border:1px solid var(--line);border-radius:10px;padding:4px 10px;text-align:center;min-width:92px}
+.lean-tfs span{display:block;font-size:9px;color:var(--dim);letter-spacing:.08em;text-transform:uppercase}
+.lean-tfs b{font-size:12px}
+.gauge{position:relative;height:12px;margin:4px 0 2px}
+.gauge-track{position:absolute;inset:3px 0;border-radius:999px;background:linear-gradient(90deg,#ff4d5e 0%,rgba(255,77,94,.35) 30%,rgba(160,170,190,.25) 50%,rgba(61,220,132,.35) 70%,#3ddc84 100%)}
+.gauge-mark{position:absolute;top:-2px;width:16px;height:16px;border-radius:50%;background:#fff;transform:translateX(-50%);box-shadow:0 0 0 3px rgba(255,255,255,.18),0 0 16px rgba(255,255,255,.5);transition:left .6s cubic-bezier(.2,.8,.2,1);left:50%}
+.gauge-scale{display:flex;justify-content:space-between;font-size:9px;color:var(--dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px}
+.lean-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+.lean-why div{display:flex;gap:8px;font-size:11.5px;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.04)}
+.lean-why i{font-style:normal;width:14px;flex:none;text-align:center}
+.lean-why em{font-style:normal;margin-left:auto;color:var(--dim);font-family:'JetBrains Mono',monospace;font-size:10.5px;white-space:nowrap}
+@media(max-width:700px){.lean-grid{grid-template-columns:1fr}}
+.live-btn.armed{background:linear-gradient(180deg,rgba(77,163,255,.38),rgba(77,163,255,.16));border-color:rgba(77,163,255,.65);color:#e3f0ff}
+.live-btn.armed.real{background:linear-gradient(180deg,rgba(255,77,94,.42),rgba(255,77,94,.18));border-color:rgba(255,77,94,.75);color:#ffe3e6}
+.live-btn.rh.armed{background:linear-gradient(180deg,rgba(0,200,5,.32),rgba(0,200,5,.12));border-color:rgba(0,200,5,.6);color:#dcffe0}
+.id-trace{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.id-trace span{font-size:10px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--mid)}
+.id-trace span b{color:#9ff0de;font-weight:600}.id-trace span.bad{border-color:var(--red);color:var(--red)}
+.idea{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px}
+.idea summary{display:grid;grid-template-columns:44px 64px minmax(0,1fr) auto;gap:10px;align-items:center;cursor:pointer;list-style:none}
+.idea summary::-webkit-details-marker{display:none}
+.idea .sc{font-weight:800;font-size:15px;text-align:center;border-radius:9px;padding:3px 0;background:rgba(255,255,255,.06)}
+.idea .lv{font-size:11px;color:var(--mid);white-space:nowrap}
+.idea ul{margin:6px 0 6px 18px;font-size:11.5px;line-height:1.55}
+.idea .hl a{display:block;font-size:11px;color:var(--text);padding:2px 0}
+.auto{margin-top:8px;border:1px solid rgba(77,163,255,.35);border-radius:12px;padding:8px 10px;background:rgba(77,163,255,.06)}
+.auto.on{border-color:rgba(61,220,132,.6);background:rgba(61,220,132,.08)}
+.mode-tag{font-size:9px;padding:1px 7px;border-radius:999px;margin-left:4px;letter-spacing:.08em}
+.mode-tag.paper{background:rgba(77,163,255,.18);color:#9fd0ff}.mode-tag.live{background:rgba(255,77,94,.25);color:#ffb3bb}
+.realbanner{background:rgba(255,77,94,.14);border:1px solid rgba(255,77,94,.5);color:#ffc2c8;border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:12px}
+</style>
+<link rel="stylesheet" href="/glass.css">
+</head>
+<body>
+<div class="top">
+  <div class="logo">T</div>
+  <h1>TRADER // WORKSTATION</h1>
+  <span class="pill a" id="mkt"><span class="dot"></span>…</span>
+  <span class="mid" id="clock">--:--:-- ET</span>
+  <span class="pill a">PAPER</span>
+  <span class="sp"></span>
+  <div class="search"><input id="q" placeholder="Search ticker or company  ( / )" autocomplete="off"><div class="sugg" id="sugg"></div></div>
+  <a href="/quant"><button>🧮 Quant Lab</button></a>
+  <a href="/pulse"><button>📰 Market Pulse</button></a>
+  <button id="btnSettings">⚙ Rules</button>
+</div>
+
+<div class="strip" id="strip"></div>
+
+<div class="grid">
+  <!-- LEFT -->
+  <div class="col">
+    <div class="card">
+      <div class="ph"><span class="lbl">Watchlist</span><span class="dim" style="font-size:10px">click to load</span></div>
+      <table class="wl"><tbody id="wl"></tbody></table>
+      <form id="wlAdd" style="display:flex;gap:4px;margin-top:6px"><input id="wlIn" placeholder="add ticker" style="flex:1;min-width:0;text-transform:uppercase"><button>+</button></form>
+    </div>
+    <div class="card">
+      <div class="ph"><span class="lbl">Scanner</span><span class="toolbar"><button data-scan="orb">ORB</button><button data-scan="daily">Daily</button></span></div>
+      <div class="dim" id="scanInfo" style="font-size:10px;margin-bottom:4px">ORB: opening-range breakouts so far today. Daily: 20‑day breakouts, flags, oversold.</div>
+      <div class="scroll" style="max-height:340px"><table><tbody id="scanOut"></tbody></table></div>
+    </div>
+    <div class="card">
+      <div class="ph"><span class="lbl">Movers</span><span class="toolbar"><button data-mv="day_gainers" class="on">Gainers</button><button data-mv="day_losers">Losers</button><button data-mv="most_actives">Active</button></span></div>
+      <table><tbody id="movers"></tbody></table>
+    </div>
+  </div>
+
+  <!-- CENTER -->
+  <div class="col">
+    <div class="card">
+      <div class="symh">
+        <div><div class="nm" id="sName">—</div><div class="dim" id="sSub">—</div></div>
+        <div><div class="px" id="sPx">—</div></div>
+        <div><div id="sChg" style="font-size:15px;font-weight:600">—</div><div class="dim" id="sTime">—</div></div>
+        <span class="sp"></span>
+        <button id="btnStar">☆ Watch</button>
+      </div>
+      <div class="kv" id="kv"></div>
+    </div>
+
+    <div class="card">
+      <div class="ph">
+        <div class="toolbar" id="tfs"></div>
+        <div class="toolbar" id="inds"></div>
+      </div>
+      <div id="chartWrap">
+        <div id="ohlc"></div>
+        <div id="chart"></div>
+        <div style="position:relative"><span class="paneL">RSI 14</span><div id="rsi"></div></div>
+        <div style="position:relative"><span class="paneL">MACD 12 26 9</span><div id="macd"></div></div>
+        <div id="clickMenu"></div>
+      </div>
+      <div class="dim" style="font-size:10px;margin-top:4px">Click the chart to set an alert, a stop or a target at that price. Dashed lines: opening range (amber), open trade stop (red) and target (green), alerts (violet).</div>
+    </div>
+
+    <div class="card" id="leanCard">
+      <div class="ph"><span class="lbl" style="font-size:12px;color:#fff">Chart lean · <span id="leanSym">—</span></span><span class="dim" id="leanUpd" style="font-size:10px">updates with every price refresh</span></div>
+      <div class="lean-top">
+        <div>
+          <div id="leanLabel" class="lean-label">—</div>
+          <div id="leanSub" class="dim" style="font-size:11px">—</div>
+        </div>
+        <div class="lean-tfs" id="leanTfs"></div>
+      </div>
+      <div class="gauge"><div class="gauge-track"></div><div class="gauge-mark" id="leanMark"></div></div>
+      <div class="gauge-scale"><span>Bearish</span><span>Mixed</span><span>Bullish</span></div>
+      <div class="lean-grid">
+        <div><div class="lbl" style="margin-bottom:4px">Why</div><div id="leanWhy" class="lean-why"></div></div>
+        <div><div class="lbl" style="margin-bottom:4px">Levels to watch</div><div id="leanLevels" class="lean-why"></div><div id="leanWarn" style="margin-top:8px"></div></div>
+      </div>
+      <div class="dim" style="font-size:10px;margin-top:8px">Reads the indicators on this chart and adds them up. It shows what the chart is doing now, not where it will go. Not financial advice.</div>
+    </div>
+
+    <div class="card" id="ideasCard">
+      <div class="ph"><span class="lbl" style="font-size:12px;color:#fff">Research agents · ideas inbox</span>
+        <span class="toolbar"><span class="dim" id="idAge" style="font-size:10px"></span><button id="idTargets">🎯 Targets</button><button class="pri" id="idRun">Run research</button></span></div>
+      <div class="id-trace" id="idTrace"></div>
+      <div id="ideas"></div>
+      <div class="auto" id="autoBox">
+        <div class="ph" style="margin:0"><span><b>Autopilot</b> <span class="mode-tag paper">ALPACA PAPER ONLY</span> <span id="autoState" class="dim"></span></span>
+          <span class="toolbar"><label class="dim" style="font-size:10px">min score <input id="autoMin" type="number" min="50" max="100" step="1" style="width:56px"></label><button id="autoBtn">Turn on</button></span></div>
+        <div class="dim" id="autoMsg" style="font-size:10.5px;line-height:1.5;margin-top:4px"></div>
+      </div>
+      <div class="dim" style="font-size:10px;margin-top:8px">Agents read past prices and headlines and suggest setups. Ideas are leads, not predictions or advice. Nothing is ordered unless you click, or you turn on Autopilot for the practice account.</div>
+    </div>
+
+    <div class="card">
+      <div class="ph"><span class="lbl" style="font-size:12px;color:#fff">Today's trades · in &amp; out</span><span class="toolbar"><span class="dim" id="boardDate"></span><button class="dng" id="btnFlatten">Flatten all</button></span></div>
+      <div class="sumrow" id="sumrow"></div>
+      <div class="timeline" id="timeline"></div>
+      <div class="scroll"><table>
+        <thead><tr><th>Symbol</th><th>In</th><th>Qty</th><th>Entry</th><th>Stop</th><th>Target</th><th>Out</th><th>Exit</th><th>P&amp;L</th><th>R</th><th>Status</th><th></th></tr></thead>
+        <tbody id="board"></tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <div class="tabs" id="tabs">
+        <button data-tab="journal" class="on">Journal</button><button data-tab="recorder">15M Recorder</button><button data-tab="tm">Time Machine detail</button><button data-tab="log">Log</button>
+      </div>
+      <div class="pane on" id="p-journal">
+        <div class="sumrow" id="jStats"></div>
+        <canvas id="equity"></canvas>
+        <div class="scroll" style="max-height:300px;margin-top:8px"><table>
+          <thead><tr><th>Date</th><th>Symbol</th><th>Qty</th><th>Entry</th><th>Exit</th><th>P&amp;L</th><th>R</th><th>Exit reason</th><th>Setup</th></tr></thead>
+          <tbody id="jRows"></tbody></table></div>
+      </div>
+      <div class="pane" id="p-recorder">
+        <div class="ph"><span class="dim" id="recHead">15-minute up/down windows for the loaded symbol (regular hours, 26 a day).</span><button id="recCsv">Export CSV</button></div>
+        <div class="sumrow" id="recStats"></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px" class="recgrid">
+          <div><canvas id="torus"></canvas><div class="dim" style="font-size:10px">around the ring = time of day · around the tube = trading day · <span class="up">●</span> up <span class="dn">●</span> down · drag to spin</div></div>
+          <div><div class="lbl" style="margin-bottom:6px">Latest 30 windows</div><div class="tiles" id="recTiles"></div></div>
+        </div>
+      </div>
+      <div class="pane" id="p-tm"><div id="tmDetail" class="dim">Run the Time Machine from the plan panel to see the full result here.</div><canvas id="tmFan" style="height:220px;width:100%;display:block;margin-top:8px"></canvas></div>
+      <div class="pane" id="p-log"><div id="log"></div></div>
+    </div>
+  </div>
+
+  <!-- RIGHT -->
+  <div class="col">
+    <div class="card">
+      <div class="ph"><span class="lbl">Paper account</span><span class="dim" id="acctRules" style="font-size:10px"></span></div>
+      <div class="kv" style="grid-template-columns:1fr 1fr 1fr;margin:0" id="acct"></div>
+    </div>
+
+    <div class="card" id="rhCard">
+      <div class="ph"><span class="lbl" style="color:#fff">Robinhood <span class="mode-tag" style="background:rgba(0,200,5,.18);color:#8df59a">you place it</span></span><span class="toolbar"><button id="rhHome">Open ↗</button></span></div>
+      <button id="rhOpen" style="width:100%">Open in Robinhood ↗</button>
+      <div class="dim" style="font-size:10.5px;line-height:1.5;margin-top:6px">Opens Robinhood beside your research. You sign in there yourself and place every order with your own clicks. This app never sees your login and cannot trade your Robinhood account. In the Mac app: View → Robinhood (⌘4).</div>
+    </div>
+
+    <div class="card" id="brokerCard">
+      <div class="ph"><span class="lbl" style="color:#fff">Broker · Alpaca <span id="bkMode"></span></span><span class="toolbar"><button id="bkRefresh" title="Refresh">↻</button><button id="bkDisc" style="display:none">Disconnect</button></span></div>
+      <div id="bkSetup">
+        <div class="dim" style="font-size:11px;line-height:1.5;margin-bottom:8px">Connect an <a href="https://alpaca.markets" target="_blank" rel="noopener">Alpaca</a> account to send real orders from the trade plan. Start with <b>Paper</b> (Alpaca's free practice account), then switch to Live when you trust it. In Alpaca's dashboard: <i>API Keys → Generate</i>. Keys are stored only on this Mac and never shown again.</div>
+        <form id="bkForm" class="frm" style="grid-template-columns:1fr 1fr">
+          <label>API key ID<input id="bkKey" autocomplete="off" spellcheck="false"></label>
+          <label>Secret key<input id="bkSecret" type="password" autocomplete="off"></label>
+          <label>Account<select id="bkModeSel"><option value="paper">Paper (practice)</option><option value="live">Live (REAL money)</option></select></label>
+          <label id="bkAckL" style="display:none">Type REAL MONEY<input id="bkAck" autocomplete="off"></label>
+          <button class="pri" style="grid-column:1/-1">Connect</button>
+        </form>
+      </div>
+      <div id="bkLive" style="display:none">
+        <div class="kv" style="grid-template-columns:1fr 1fr 1fr;margin:0" id="bkAcct"></div>
+        <div id="bkWarn" style="margin:6px 0"></div>
+        <div class="lbl" style="margin:8px 0 4px">Positions</div>
+        <table><tbody id="bkPos"></tbody></table>
+        <div class="lbl" style="margin:10px 0 4px">Orders · last 3 days</div>
+        <div class="scroll" style="max-height:220px"><table><tbody id="bkOrd"></tbody></table></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ph"><span class="lbl" style="color:#fff">Trade plan · <span id="planSym">—</span></span><span class="dim" style="font-size:10px">long only · one step at a time</span></div>
+
+      <div class="step"><h3>1 · Entry timer <i id="e1s">opening‑range breakout</i></h3>
+        <div class="frm">
+          <label>Setup<select id="eSetup"><option value="orb">Opening range (15 min)</option><option value="level">Close above a level</option><option value="now">Enter at current price</option></select></label>
+          <label>Level (for level setup)<input id="eLevel" type="number" step="0.01"></label>
+        </div>
+        <div class="msg" id="entryMsg">—</div>
+      </div>
+
+      <div class="step"><h3>2 · Exit planner <i>stop &amp; target before you enter</i></h3>
+        <div class="frm">
+          <label>Stop rule<select id="xStop"><option value="or-mid">Opening‑range midpoint</option><option value="or-low">Opening‑range low</option><option value="atr">ATR multiple</option><option value="pct">Percent below</option><option value="price">My price</option></select></label>
+          <label>Stop value<input id="xStopV" type="number" step="0.01" placeholder="1.5 / 1 / price"></label>
+          <label>Target (R)<select id="xR"><option>1</option><option>1.5</option><option selected>2</option><option>3</option></select></label>
+          <label>Entry price<input id="xEntry" type="number" step="0.01" placeholder="from step 1"></label>
+        </div>
+        <div class="msg" id="exitMsg">—</div>
+      </div>
+
+      <div class="step"><h3>3 · Time Machine <i>10,000 replays + history</i></h3>
+        <button id="btnTM" style="width:100%">Run the Time Machine</button>
+        <div class="msg" id="tmMsg"></div>
+      </div>
+
+      <div class="step"><h3>4 · Size it <i>budget &amp; max loss</i></h3>
+        <div class="msg" id="sizeMsg">—</div>
+      </div>
+
+      <div class="step"><h3>5 · Risk check <i id="riskVerdict"></i></h3>
+        <div id="riskOut" class="msg">—</div>
+      </div>
+
+      <div class="step"><h3>6 · Paper ticket <i>nothing goes through without your yes</i></h3>
+        <div class="ticket" id="ticket">No ticket yet.</div>
+        <button class="pri" id="btnPlace" style="width:100%" disabled>Review &amp; place paper order</button>
+        <button id="btnRH" class="live-btn rh" style="width:100%;margin-top:6px" disabled>Send to Robinhood (you place it)</button>
+        <button id="btnBroker" class="live-btn" style="width:100%;margin-top:6px;display:none" disabled>Send to Alpaca</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="ph"><span class="lbl">Alerts</span><span class="dim" style="font-size:10px">each rings once</span></div>
+      <form id="alForm" class="frm" style="grid-template-columns:1.1fr 1fr 1fr auto;align-items:end">
+        <label>Type<select id="alType"><option value="above">Price above</option><option value="below">Price below</option><option value="pct">% move from prev close</option><option value="time">Time (ET)</option><option value="bell">Opening bell</option></select></label>
+        <label>Symbol<input id="alSym" style="text-transform:uppercase"></label>
+        <label>Value<input id="alVal" placeholder="price / % / 15:55"></label>
+        <button>Add</button>
+      </form>
+      <table style="margin-top:6px"><tbody id="alerts"></tbody></table>
+    </div>
+
+    <div class="card">
+      <div class="ph"><span class="lbl">News · <span id="newsSym">—</span></span><span class="dim" style="font-size:10px">headlines are leads, not facts</span></div>
+      <div class="news" id="news"></div>
+    </div>
+  </div>
+</div>
+
+<div class="foot">
+  Data: Yahoo Finance chart, spark, search and screener endpoints. Free, unofficial and often delayed; check anything that matters with your broker. Paper trading only: no real orders are ever sent.
+  Trading tools adapted from the MIT‑licensed <a href="https://github.com/Jakeschincariol/day-trader-skill" target="_blank" rel="noopener">day-trader-skill</a> by Jake Schincariol (scanner, entry timer, exit planner, Time Machine, budget, risk check, alerts, news).
+  Not financial advice. Most people who day trade lose money. A stop is a plan, not a guarantee. The Time Machine is a simulation, not a prediction.
+</div>
+
+<div id="toasts"></div>
+
+<div class="modal" id="mConfirm"><div class="card">
+  <div class="lbl" style="margin-bottom:8px">Confirm paper order</div>
+  <div class="ticket" id="confirmText"></div>
+  <div class="dim" style="font-size:11px;margin:6px 0 12px">This is a paper trade on this page only. It fills at the latest delayed quote, which can differ from the ticket's entry.</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end"><button id="cNo">No</button><button class="pri" id="cYes">Yes, place this paper order</button></div>
+</div></div>
+
+<div class="modal" id="mTargets"><div class="card" style="max-width:560px">
+  <div class="ph"><span class="lbl" style="color:#fff;font-size:12px">Research targets</span><button id="tgClose">✕</button></div>
+  <div class="frm" style="grid-template-columns:1fr 1fr">
+    <label style="grid-column:1/-1">Stocks to study (up to 40, commas)<textarea id="tgSyms" rows="3" style="width:100%;text-transform:uppercase"></textarea></label>
+    <label style="grid-column:1/-1;flex-direction:row;align-items:center;gap:6px"><input type="checkbox" id="tgWatch" style="width:auto"> also study my watchlist</label>
+    <div style="grid-column:1/-1"><div class="lbl" style="margin-bottom:4px">Setups to look for</div><div id="tgSetups" style="display:grid;grid-template-columns:1fr 1fr;gap:4px"></div></div>
+    <label>Keep ideas scoring at least<input id="tgMin" type="number" min="0" max="100"></label>
+    <label>Most ideas to keep<input id="tgMax" type="number" min="1" max="20"></label>
+    <label>Stop distance (× usual daily swing)<input id="tgAtr" type="number" min="0.1" max="5" step="0.1"></label>
+    <label>Profit goal (× risk)<select id="tgR"><option>1</option><option>1.5</option><option>2</option><option>3</option></select></label>
+    <label>Skip stocks under $<input id="tgPrice" type="number" min="0"></label>
+    <label>Min daily $ traded (millions)<input id="tgVol" type="number" min="0"></label>
+    <label style="grid-column:1/-1">Mark down ideas whose headlines mention<input id="tgAvoid" style="width:100%"></label>
+    <label>Re-run every (minutes, 0 = off)<input id="tgAuto" type="number" min="0" max="720"></label>
+    <label>GitHub ideas file (optional raw URL)<input id="tgGh" placeholder="https://raw.githubusercontent.com/…/ideas.json"></label>
+  </div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button id="tgCancel">Cancel</button><button class="pri" id="tgSave">Save targets</button></div>
+</div></div>
+<div class="modal" id="mRH"><div class="card" style="max-width:500px">
+  <div class="lbl" style="margin-bottom:8px">Robinhood hand-off · you place the order</div>
+  <div class="ticket" id="rhText"></div>
+  <div class="dim" style="font-size:10.5px;line-height:1.5;margin:8px 0">Nothing is sent from here. "Open Robinhood" copies these details and opens the stock's page; you type the order in and confirm it there. Prices here are delayed, so check Robinhood's price first. Robinhood usually lets one sell order hold the same shares, so set the stop first and use an alert for the goal if it refuses a second order. A stop is not a guarantee.</div>
+  <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"><button id="rhNo">Close</button><button id="rhCopy">Copy details</button><button id="rhTrack" title="Adds a paper copy to Today's trades so the board follows your stop and target">I placed it · track on board</button><button class="pri" id="rhGo">Open Robinhood ↗</button></div>
+</div></div>
+<div class="modal" id="mBroker"><div class="card" style="max-width:480px">
+  <div class="lbl" style="margin-bottom:8px" id="mbTitle">Send order to Alpaca</div>
+  <div id="mbBanner"></div>
+  <div class="ticket" id="mbText"></div>
+  <label id="mbTypeL" style="display:none;margin:8px 0;font-size:11px;color:var(--mid)">Type the symbol to confirm a REAL order<input id="mbType" autocomplete="off" style="width:100%;text-transform:uppercase;margin-top:4px"></label>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button id="mbNo">Cancel</button><button class="pri" id="mbYes">Send order</button></div>
+</div></div>
+<div class="modal" id="mSettings"><div class="card">
+  <div class="ph"><span class="lbl" style="color:#fff;font-size:12px">Rules &amp; account</span><button id="sClose">✕</button></div>
+  <div class="frm" id="cfgForm" style="grid-template-columns:1fr 1fr 1fr"></div>
+  <div class="dim" style="font-size:10px;margin:8px 0">Times are New York time. Limits come from the day-trader-skill example config. Change them to fit you.</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <button class="pri" id="sSave">Save rules</button>
+    <button id="sExport">Export backup</button>
+    <label class="mid" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:4px;padding:5px 9px;cursor:pointer">Import backup<input type="file" id="sImport" accept="application/json" style="display:none"></label>
+    <span class="sp"></span>
+    <button class="dng" id="sReset">Reset paper account</button>
+  </div>
+</div></div>
+
+<script src="/app.js"></script>
+<script src="/broker-ui.js"></script>
+<script src="/robinhood-ui.js"></script>
+<script src="/agents-ui.js"></script>
+<script src="/simple.js"></script>
+</body>
+</html>

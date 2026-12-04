@@ -1,0 +1,252 @@
+{
+ "at": 1796358492326,
+ "ms": 1210,
+ "source": "command line",
+ "ideas": [
+  {
+   "id": "COST-pullback-2026-12-03",
+   "sym": "COST",
+   "name": "Costco Wholesale Corporation",
+   "setup": "pullback",
+   "setupName": "Dip in an uptrend",
+   "score": 80,
+   "asOf": "2026-12-03",
+   "price": 1095.26,
+   "trigger": 1107.17,
+   "stop": 1098.29,
+   "target": 1124.93,
+   "R": 2,
+   "risk": 8.88,
+   "riskPct": 0.8,
+   "reasons": [
+    "uptrend that dipped to its 20-day average ($1088.53) and turned back up",
+    "above its 50-day average",
+    "long-term trend is up",
+    "beat the market by 24 points over 3 months",
+    "recent headlines lean positive"
+   ],
+   "cautions": [
+    "the overall market is below its 50-day average"
+   ],
+   "headlines": [
+    {
+     "title": "Costco is cashing in on Americans' fear of an AI-fueled power-grid catastrophe",
+     "link": "https://finance.yahoo.com/markets/stocks/article/costco-is-cashing-in-on-americans-fear-of-an-ai-fueled-power-grid-catastrophe-154853822.html?.tsrc=rss",
+     "t": 1796312933000,
+     "tone": ""
+    },
+    {
+     "title": "Costco sales growth accelerates as Bank of America raises earnings forecasts",
+     "link": "https://www.proactiveinvestors.com/companies/news/1102940/costco-sales-growth-accelerates-as-bank-of-america-raises-earnings-forecasts-1102940.html?.tsrc=rss",
+     "t": 1796327940000,
+     "tone": "pos"
+    },
+    {
+     "title": "Costco's November Sales Surge as Its Value Strategy Pays Off",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/costcos-november-sales-surge-value-171200603.html?.tsrc=rss",
+     "t": 1796317920000,
+     "tone": "pos"
+    },
+    {
+     "title": "Costco Wholesale's Strong Sales to Support Share Gains, BofA Says",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/costco-wholesale-apos-strong-sales-160546959.html?.tsrc=rss",
+     "t": 1796313946000,
+     "tone": "pos"
+    },
+    {
+     "title": "Costco November net sales rise 11.9% to $26.45bn",
+     "link": "https://www.retail-insight-network.com/news/costco-november-net-sales-rise-11-9/?.tsrc=rss",
+     "t": 1796309865000,
+     "tone": ""
+    }
+   ],
+   "stats": {
+    "rsi": 62,
+    "ret20": 4.66,
+    "relVol": 0.74,
+    "vol20": 16,
+    "atr": 17.74
+   }
+  },
+  {
+   "id": "DIS-leader-2026-12-03",
+   "sym": "DIS",
+   "name": "Walt Disney Company (The)",
+   "setup": "leader",
+   "setupName": "Strong trend leader",
+   "score": 76,
+   "asOf": "2026-12-03",
+   "price": 129.95,
+   "trigger": 130.97,
+   "stop": 129.27,
+   "target": 134.37,
+   "R": 2,
+   "risk": 1.7,
+   "riskPct": 1.3,
+   "reasons": [
+    "up 9% in a month and beating the market",
+    "above its 50-day average",
+    "long-term trend is up",
+    "beat the market by 28 points over 3 months",
+    "recent headlines lean positive"
+   ],
+   "cautions": [
+    "the overall market is below its 50-day average"
+   ],
+   "headlines": [
+    {
+     "title": "Disney (DIS) Stock Looks Fully Priced On Its 48% Run",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/disney-dis-stock-looks-fully-221436337.html?.tsrc=rss",
+     "t": 1796336076000,
+     "tone": ""
+    },
+    {
+     "title": "The Walt Disney Company Board Appoints Doug McMillon as New Director",
+     "link": "https://finance.yahoo.com/markets/stocks/articles/walt-disney-company-board-appoints-211500887.html?.tsrc=rss",
+     "t": 1796332500000,
+     "tone": ""
+    },
+    {
+     "title": "Disney Stock Just Hit a Four-Year High. Is It Time to Buy?",
+     "link": "https://www.fool.com/investing/2026/12/03/disney-stock-just-hit-a-four-year-high-is-it-time-to-buy/?.tsrc=rss",
+     "t": 1796324349000,
+     "tone": ""
+    },
+    {
+     "title": "Prediction: Disney Will Beat the Nasdaq, S&P 500, and Dow for the First Time Since 2018",
+     "link": "https://www.fool.com/investing/2026/12/03/prediction-disney-will-beat-the-nasdaq-s-and-p-500-and-dow-for-the-first-time-since-2018/?.tsrc=rss",
+     "t": 1796316602000,
+     "tone": "pos"
+    },
+    {
+     "title": "Disney and Blue Star Families Make the Holidays Magic for Military Families in San Diego",
+     "link": "https://finance.yahoo.com/media-advertising/articles/disney-blue-star-families-holidays-165000199.html?.tsrc=rss",
+     "t": 1796316600000,
+     "tone": ""
+    }
+   ],
+   "stats": {
+    "rsi": 71,
+    "ret20": 9.25,
+    "relVol": 1.02,
+    "vol20": 27,
+    "atr": 3.39
+   }
+  },
+  {
+   "id": "TSLA-leader-2026-12-03",
+   "sym": "TSLA",
+   "name": "Tesla, Inc.",
+   "setup": "leader",
+   "setupName": "Strong trend leader",
+   "score": 64,
+   "asOf": "2026-12-03",
+   "price": 424.76,
+   "trigger": 430.51,
+   "stop": 420.84,
+   "target": 449.85,
+   "R": 2,
+   "risk": 9.67,
+   "riskPct": 2.25,
+   "reasons": [
+    "up 10% in a month and beating the market",
+    "above its 50-day average",
+    "long-term trend is up",
+    "beat the market by 19 points over 3 months"
+   ],
+   "cautions": [
+    "the overall market is below its 50-day average",
+    "recent headlines lean negative"
+   ],
+   "headlines": [
+    {
+     "title": "Elon Musk: Personal ‘C-3PO or R2-D2’ Optimus robots are coming in a year",
+     "link": "https://finance.yahoo.com/video/elon-musk-personal-c-3po-or-r2-d2-optimus-robots-are-coming-in-a-year-230221865.html?.tsrc=rss",
+     "t": 1796338941000,
+     "tone": ""
+    },
+    {
+     "title": "Tesla leaves shareholders in the dark on potential SpaceX merger",
+     "link": "https://finance.yahoo.com/technology/article/tesla-leaves-shareholders-in-the-dark-on-potential-spacex-merger-225848049.html?.tsrc=rss",
+     "t": 1796338728000,
+     "tone": ""
+    },
+    {
+     "title": "Elon Musk: Tesla FSD will soon let you ‘fall asleep and wake up’ at your destination",
+     "link": "https://finance.yahoo.com/video/elon-musk-tesla-fsd-will-soon-let-you-fall-asleep-and-wake-up-at-your-destination-221334623.html?.tsrc=rss",
+     "t": 1796335877000,
+     "tone": "neg"
+    },
+    {
+     "title": "Elon Musk Needles MKBHD on Head-Shaving Bet, Says Tesla Will Sell ‘a Few’ Cybercabs in December: Crypto Punters Aren’t Convinced",
+     "link": "https://www.benzinga.com/markets/prediction-markets/26/12/63861194/elon-musk-cybercab-marques-brownlee-deliveries-head-shaving-bet?utm_source=yahooFinance&utm_campaign=partner_feed&utm_medium=referral&.tsrc=rss",
+     "t": 1796355055000,
+     "tone": ""
+    },
+    {
+     "title": "Tesla Explores Possible SpaceX Combination as Cybercab Takes Center Stage",
+     "link": "https://www.marketbeat.com/instant-alerts/event-tesla-explores-possible-spacex-combination-as-cybercab-takes-center-stage-2026-12-03/?utm_source=yahoofinance&utm_medium=yahoofinance&.tsrc=rss",
+     "t": 1796353935000,
+     "tone": ""
+    }
+   ],
+   "stats": {
+    "rsi": 63,
+    "ret20": 10.27,
+    "relVol": 0.7,
+    "vol20": 75,
+    "atr": 19.34
+   }
+  }
+ ],
+ "trace": [
+  {
+   "id": "universe",
+   "what": "Pick the stocks to study",
+   "ok": true,
+   "note": "20 stocks",
+   "ms": 0
+  },
+  {
+   "id": "quant",
+   "what": "Measure trend, speed, swings and volume",
+   "ok": true,
+   "note": "20 measured",
+   "ms": 985
+  },
+  {
+   "id": "setups",
+   "what": "Look for the setups you asked for",
+   "ok": true,
+   "note": "3 candidates",
+   "ms": 0
+  },
+  {
+   "id": "news",
+   "what": "Read recent headlines for each candidate",
+   "ok": true,
+   "note": "15 headlines",
+   "ms": 225
+  },
+  {
+   "id": "plan",
+   "what": "Work out a buy level, stop and goal",
+   "ok": true,
+   "note": "3 plans",
+   "ms": 0
+  },
+  {
+   "id": "rank",
+   "what": "Score, sort and keep the best",
+   "ok": true,
+   "note": "3 of 3 kept (score ≥ 55)",
+   "ms": 0
+  }
+ ],
+ "skipped": [],
+ "market": {
+  "spyAbove50": false,
+  "asOf": "2026-12-03"
+ },
+ "note": "Ideas are research leads from past prices and headlines. They are not predictions or advice, and nothing is ordered automatically."
+}

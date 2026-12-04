@@ -1,0 +1,139 @@
+// Ideas inbox (research agents) + targets editor + Autopilot for the Alpaca PAPER account.
+// Autopilot only ever sends orders flagged auto:true, which the local server refuses for a live account.
+(() => {
+  const A = { data: null, busy: false, auto: false, state: '', tickBusy: false, lastTick: 0 };
+  const call = async (p, body) => {
+    const r = await fetch('/api/' + p, { method: body ? 'POST' : 'GET', headers: { 'X-TWS': '1', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({ error: 'Bad reply from the local server.' })); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j;
+  };
+  const dismissed = () => new Set(LS.get('ideas.dismissed', []));
+  const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
+  const ideas = () => (A.data?.result?.ideas || []).filter(i => !dismissed().has(i.id));
+
+  // ---------- inbox ----------
+  function render() {
+    const r = A.data?.result;
+    $('#idRun').disabled = A.busy; $('#idRun').textContent = A.busy ? 'Researching…' : 'Run research';
+    $('#idAge').textContent = r ? `${r.source || 'this Mac'} · ${ago(r.at)}` : '';
+    $('#idTrace').innerHTML = r ? r.trace.map(s => `<span class="${s.ok ? '' : 'bad'}" title="${esc(s.what)}">${esc(s.id)} <b>${esc(s.note)}</b></span>`).join('') : '';
+    const list = ideas();
+    $('#ideas').innerHTML = !r ? '<div class="dim" style="padding:6px 0">No research yet. Set your targets, then press <b>Run research</b>.</div>'
+      : !list.length ? `<div class="dim" style="padding:6px 0">No ideas passed your targets this run${r.ideas.length ? ' (the rest were dismissed)' : ''}. That is a normal result: most days most stocks have no clean setup.</div>`
+      : list.map(i => `<details class="idea" data-id="${esc(i.id)}"><summary>
+          <span class="sc ${i.score >= 70 ? 'up' : i.score >= 60 ? 'am' : ''}">${i.score}</span><b>${esc(i.sym)}</b>
+          <span><span>${esc(i.setupName)}</span><br><span class="lv">buy above <b>${px(i.trigger)}</b> · stop <b class="dn">${px(i.stop)}</b> · goal <b class="up">${px(i.target)}</b> · risk ${i.riskPct}%</span></span>
+          <span class="toolbar"><button data-load="${esc(i.id)}" class="pri">Load into plan</button><button data-dis="${esc(i.id)}" title="Dismiss">✕</button></span></summary>
+          <div class="dim" style="font-size:10.5px;margin-top:6px">${esc(i.name)} · closed ${px(i.price)} on ${esc(i.asOf)} · speed meter ${i.stats.rsi} · 1-month ${i.stats.ret20 >= 0 ? '+' : ''}${i.stats.ret20}% · volume ${i.stats.relVol ?? '—'}× normal</div>
+          <ul>${i.reasons.map(x => `<li><span class="up">+</span> ${esc(x)}</li>`).join('')}${i.cautions.map(x => `<li><span class="am">!</span> ${esc(x)}</li>`).join('')}</ul>
+          <div class="hl">${i.headlines.map(h => `<a href="${esc(h.link)}" target="_blank" rel="noopener"><span class="${h.tone === 'pos' ? 'up' : h.tone === 'neg' ? 'dn' : 'dim'}">●</span> ${esc(h.title)}</a>`).join('') || '<span class="dim" style="font-size:11px">No headlines in the last 3 days.</span>'}</div>
+          <div style="margin-top:6px"><a href="/quant?sym=${encodeURIComponent(i.sym)}"><button>Open in Quant Lab</button></a></div></details>`).join('');
+    renderAuto();
+  }
+  async function load() { try { A.data = await call('agents/ideas'); } catch (e) { $('#ideas').innerHTML = `<span class="am">${esc(e.message)}</span>`; return; } render(); }
+  async function runResearch(quiet) {
+    if (A.busy) return; A.busy = true; render();
+    try { const r = await call('agents/run', { watch: S.watch }); A.data = { ...A.data, result: r.result }; const n = ideas().length;
+      if (!quiet || n) toast(`<b>Research finished</b><br>${n} idea${n === 1 ? '' : 's'} in the inbox`, n ? 'g' : 'a'); log(`research agents: ${r.result.trace.map(s => s.id + ' ' + s.note).join(' → ')}`);
+    } catch (e) { toast(`<b>Research failed</b><br>${esc(e.message)}`, 'r'); }
+    A.busy = false; render();
+  }
+  async function loadIdea(id) {
+    const i = ideas().find(x => x.id === id); if (!i) return;
+    await loadSymbol(i.sym);
+    $('#eSetup').value = 'level'; $('#eLevel').value = i.trigger; $('#xStop').value = 'price'; $('#xStopV').value = i.stop; $('#xR').value = String(i.R); $('#xEntry').value = i.trigger;
+    runPipeline(); $('#planSym').closest('.card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast(`<b>${esc(i.sym)} loaded into the plan</b><br>buy above ${px(i.trigger)} · stop ${px(i.stop)} · goal ${px(i.target)}`, 'g'); log(`idea loaded: ${esc(i.sym)} ${esc(i.setupName)} (score ${i.score})`);
+  }
+
+  // ---------- targets ----------
+  function openTargets() {
+    const T = A.data?.targets; if (!T) return;
+    $('#tgSyms').value = T.symbols.join(', '); $('#tgWatch').checked = !!T.use_watchlist;
+    $('#tgSetups').innerHTML = Object.entries(A.data.setups).map(([k, n]) => `<label style="flex-direction:row;align-items:center;gap:6px;font-size:11.5px;color:var(--text)"><input type="checkbox" value="${k}" style="width:auto" ${T.setups.includes(k) ? 'checked' : ''}> ${esc(n)}</label>`).join('');
+    $('#tgMin').value = T.min_score; $('#tgMax').value = T.max_ideas; $('#tgAtr').value = T.stop_atr; $('#tgR').value = String(T.target_r); $('#tgPrice').value = T.min_price; $('#tgVol').value = T.min_dollar_volume_m;
+    $('#tgAvoid').value = T.avoid_words.join(', '); $('#tgAuto').value = T.auto_minutes; $('#tgGh').value = T.github_ideas_url; $('#mTargets').classList.add('on');
+  }
+  async function saveTargets() {
+    try {
+      const r = await call('agents/targets', { symbols: $('#tgSyms').value, use_watchlist: $('#tgWatch').checked, setups: [...document.querySelectorAll('#tgSetups input:checked')].map(x => x.value),
+        min_score: $('#tgMin').value, max_ideas: $('#tgMax').value, stop_atr: $('#tgAtr').value, target_r: $('#tgR').value, min_price: $('#tgPrice').value, min_dollar_volume_m: $('#tgVol').value,
+        avoid_words: $('#tgAvoid').value, auto_minutes: $('#tgAuto').value, github_ideas_url: $('#tgGh').value });
+      A.data.targets = r.targets; $('#mTargets').classList.remove('on'); toast('Targets saved.', 'g'); runResearch();
+    } catch (e) { toast(`<b>Could not save</b><br>${esc(e.message)}`, 'r'); }
+  }
+
+  // ---------- Autopilot (Alpaca paper only) ----------
+  const autoLog = () => LS.get('auto.log', []).filter(x => x.date === ny().date);
+  function renderAuto() {
+    const c = S.cfg, cap = Math.min(c.max_trades_per_day, 5), used = autoLog();
+    $('#autoBox').classList.toggle('on', A.auto); $('#autoBtn').textContent = A.auto ? '■ Stop Autopilot' : 'Turn on'; $('#autoBtn').className = A.auto ? 'dng' : '';
+    $('#autoState').textContent = A.auto ? '· ON · ' + (A.state || 'starting…') : '· off';
+    $('#autoMsg').innerHTML = `When on, it watches the ideas above and buys on your <b>Alpaca practice account</b> when a price climbs above its buy level, with the stop and goal attached. Limits from your Rules: up to <b>${cap}</b> trades a day, <b>$${nf(c.max_loss_per_trade_usd, 0)}</b> max loss each, <b>$${nf(c.max_daily_loss_usd, 0)}</b> a day, entries ${esc(c.no_entries_before)}–${esc(c.no_entries_after)} ET, everything sold by ${esc(c.flat_by)} ET. Today: ${used.length} trade${used.length === 1 ? '' : 's'}${used.length ? ' (' + used.map(x => esc(x.sym)).join(', ') + ')' : ''}. Prices here can be delayed, so entries can be late. It stops when you close this window. It cannot trade real money.`;
+  }
+  const setState = s => { if (A.state !== s) { A.state = s; renderAuto(); } };
+  async function tick(opts = {}) {
+    if (!A.auto || A.tickBusy) return; A.tickBusy = true;
+    try {
+      const st = await call('broker/status');
+      if (!st.connected || st.mode !== 'paper') { stopAuto(st.connected ? 'Autopilot stopped: the broker is not on a paper account.' : 'Autopilot stopped: Alpaca is not connected.'); return; }
+      const mk = market(), n = mk.n, c = S.cfg, log0 = autoLog(), mine = new Set(log0.map(x => x.sym));
+      if (!mk.open && !opts.ignoreClock) return setState('waiting for the market to open');
+      const flat = ruleMin('flat_by', n.date), pos = await call('broker/positions');
+      if (flat != null && n.min >= flat && !opts.ignoreClock) {
+        for (const p of pos.filter(p => mine.has(p.symbol))) { await call('broker/close/' + p.symbol, {}); log(`<span class="am">AUTOPILOT</span> flat-by ${esc(c.flat_by)}: sold ${esc(p.symbol)}`); ring('Autopilot: flat for the day', `Sold ${p.symbol} at ${c.flat_by} ET`, 'a'); }
+        return setState('flat for the day');
+      }
+      const b = ruleMin('no_entries_before', n.date), a = ruleMin('no_entries_after', n.date);
+      if (!opts.ignoreClock && ((b != null && n.min < b) || (a != null && n.min > a))) return setState(n.min < b ? `waiting for ${c.no_entries_before} ET` : 'entry window closed · managing open trades');
+      const cap = Math.min(c.max_trades_per_day, 5), acct = st.account, dayPL = acct.equity - acct.last_equity;
+      if (log0.length >= cap) return setState(`daily trade limit reached (${cap})`);
+      if (dayPL <= -c.max_daily_loss_usd) return setState(`daily loss limit hit ($${nf(-dayPL)}): no new trades`);
+      const usedRisk = log0.reduce((t, x) => t + x.maxLoss, 0), minScore = +$('#autoMin').value || 70, r = A.data?.result;
+      if (!r || Date.now() - r.at > 30 * 36e5) return setState('ideas are stale: run research');
+      const blocked = new Set(c.blocked.split(/[\s,]+/).filter(Boolean).map(s => s.toUpperCase())), held = new Set(pos.map(p => p.symbol));
+      const cands = ideas().filter(i => i.score >= minScore && !mine.has(i.sym) && !held.has(i.sym) && !blocked.has(i.sym));
+      if (!cands.length) return setState(`no ideas scoring ${minScore}+ left to watch`);
+      const quotes = await api.spark(cands.map(i => i.sym).slice(0, 20)), last = s => (quotes?.[s]?.close || []).filter(x => x != null).at(-1);
+      for (const i of cands) {
+        const p = last(i.sym); if (!(p > 0)) continue;
+        if (p < i.trigger || p <= i.stop) continue;                                  // not triggered yet
+        if (p > i.trigger + i.risk * .5) continue;                                    // already ran: don't chase
+        const rps = p - i.stop, rr = (i.target - p) / rps; if (rr < c.min_reward_risk) continue;
+        const qty = Math.min(Math.floor(c.max_loss_per_trade_usd / rps), Math.floor(Math.min(c.budget, acct.equity) * Math.min(c.max_position_pct, 50) / 100 / p), Math.floor(c.max_order_usd / p)), maxLoss = qty * rps;
+        if (qty < 1 || qty * p < c.min_order_usd || usedRisk + maxLoss > c.max_daily_loss_usd) continue;
+        const o = await call('broker/order', { symbol: i.sym, qty, stop: i.stop, target: i.target, ref: p, auto: true });
+        LS.set('auto.log', [...LS.get('auto.log', []).slice(-200), { date: n.date, sym: i.sym, qty, entry: p, stop: i.stop, target: i.target, maxLoss, score: i.score, id: o.order.id, t: Date.now() }]);
+        ring(`Autopilot bought ${i.sym} (paper)`, `${qty} shares near $${px(p)} · stop ${px(i.stop)} · goal ${px(i.target)}`, 'g');
+        log(`<span class="up">AUTOPILOT</span> BUY ${qty} ${esc(i.sym)} ~$${px(p)} · stop ${px(i.stop)} · goal ${px(i.target)} · max loss $${nf(maxLoss)} · idea score ${i.score} → ${esc(o.order.status)}`);
+        $('#bkRefresh')?.click(); return setState(`bought ${i.sym} · watching ${cands.length - 1} more`);   // one order per check
+      }
+      setState(`watching ${cands.length} idea${cands.length === 1 ? '' : 's'}: ${cands.slice(0, 4).map(i => `${i.sym} > ${px(i.trigger)}`).join(', ')}`);
+    } catch (e) { setState('error: ' + e.message); log(`<span class="dn">AUTOPILOT</span> ${esc(e.message)}`); }
+    finally { A.tickBusy = false; A.lastTick = Date.now(); }
+  }
+  function stopAuto(why) { A.auto = false; A.state = ''; renderAuto(); if (why) { toast(esc(why), 'a'); log(`AUTOPILOT off: ${esc(why)}`); } }
+  async function toggleAuto() {
+    if (A.auto) return stopAuto('Autopilot turned off. Open trades keep their stop and goal at Alpaca.');
+    let st; try { st = await call('broker/status'); } catch (e) { return toast(esc(e.message), 'r'); }
+    if (!st.connected) return toast('<b>Connect an Alpaca paper account first</b><br>Use the Broker box on the right.', 'a');
+    if (st.mode !== 'paper') return toast('<b>Autopilot is for the practice account only</b><br>Disconnect and connect your Alpaca Paper keys.', 'a');
+    const c = S.cfg;
+    if (!confirm(`Turn on Autopilot for your Alpaca PAPER account?\n\nIt will buy ideas scoring ${+$('#autoMin').value || 70}+ when they trade above their buy level, with a stop and a goal attached.\nLimits: ${Math.min(c.max_trades_per_day, 5)} trades a day, $${c.max_loss_per_trade_usd} max loss each, $${c.max_daily_loss_usd} a day, all sold by ${c.flat_by} ET.\n\nPractice money only. Keep this window open and watch it.`)) return;
+    A.auto = true; A.state = ''; renderAuto(); log(`AUTOPILOT on (Alpaca paper, min score ${+$('#autoMin').value || 70})`); tick();
+  }
+
+  function wire() {
+    $('#autoMin').value = LS.get('auto.min', 70); $('#autoMin').onchange = () => { LS.set('auto.min', Math.max(50, Math.min(100, +$('#autoMin').value || 70))); $('#autoMin').value = LS.get('auto.min', 70); };
+    $('#idRun').onclick = () => runResearch(); $('#idTargets').onclick = openTargets;
+    $('#tgClose').onclick = $('#tgCancel').onclick = () => $('#mTargets').classList.remove('on'); $('#tgSave').onclick = saveTargets;
+    $('#ideas').onclick = ev => { const l = ev.target.closest('[data-load]'), d = ev.target.closest('[data-dis]');
+      if (l) { ev.preventDefault(); loadIdea(l.dataset.load); }
+      if (d) { ev.preventDefault(); LS.set('ideas.dismissed', [...dismissed(), d.dataset.dis].slice(-300)); render(); } };
+    $('#autoBtn').onclick = toggleAuto;
+    load();
+    setInterval(() => { if (A.auto) tick(); }, 20000);
+    setInterval(() => { const m = A.data?.targets?.auto_minutes, r = A.data?.result; if (m > 0 && !A.busy && !document.hidden && (!r || Date.now() - r.at > m * 60000)) runResearch(true); else if (r) $('#idAge').textContent = `${r.source || 'this Mac'} · ${ago(r.at)}`; }, 60000);
+    window.__auto = { tick, state: () => A };                                         // for testing from the console
+  }
+  document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', wire) : wire();
+})();

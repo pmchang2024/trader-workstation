@@ -1,0 +1,14 @@
+{
+  "symbols": ["SPY", "QQQ", "AAPL", "NVDA", "TSLA", "MSFT", "AMZN", "META", "AMD", "GOOGL", "NFLX", "AVGO", "JPM", "COST", "XOM", "UNH", "CRM", "PLTR", "UBER", "DIS"],
+  "use_watchlist": true,
+  "setups": ["breakout20", "pullback", "leader", "bounce"],
+  "min_score": 55,
+  "max_ideas": 6,
+  "min_price": 5,
+  "min_dollar_volume_m": 20,
+  "stop_atr": 0.5,
+  "target_r": 2,
+  "avoid_words": ["offering", "bankruptcy", "fraud", "investigation", "delisting", "downgrade"],
+  "auto_minutes": 0,
+  "github_ideas_url": ""
+}
