@@ -16,11 +16,13 @@ const SETUPS = {
 };
 const NODE_INFO = {
   universe: 'Pick the stocks to study',
+  morning: 'Read the market headlines since yesterday',
   quant: 'Measure trend, speed, swings and volume',
   setups: 'Look for the setups you asked for',
   news: 'Read recent headlines for each candidate',
   plan: 'Work out a buy level, stop and goal',
   rank: 'Score, sort and keep the best',
+  brief: 'Compare the news with each chart',
 };
 
 // ---------- targets ----------
@@ -42,6 +44,7 @@ function cleanTargets(t = {}) {
     target_r: [1, 1.5, 2, 3].includes(Number(t.target_r)) ? Number(t.target_r) : d.target_r,
     avoid_words: list(t.avoid_words ?? d.avoid_words).map(s => String(s).toLowerCase().trim()).filter(s => /^[a-z0-9 -]{2,30}$/.test(s)).slice(0, 30),
     auto_minutes: clamp(t.auto_minutes ?? d.auto_minutes, 0, 720, 0),
+    morning_time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t.morning_time ?? d.morning_time)) ? String(t.morning_time ?? d.morning_time) : '',
     github_ideas_url: /^https:\/\/raw\.githubusercontent\.com\/[\w.-]+\/[\w.-]+\/[\w./-]+\.json$/.test(url) ? url : '',
   };
 }
@@ -58,8 +61,9 @@ async function daily(sym) {
 }
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const strip = t => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/&(#\d+|\w+);/g, (m, e) => e[0] === '#' ? String.fromCodePoint(+e.slice(1)) : ENT[e] ?? m).replace(/\s+/g, ' ').trim();
-async function headlines(sym) {
-  const r = await fetch(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(sym)}&region=US&lang=en-US`, { headers: UA, signal: AbortSignal.timeout(10000) });
+const headlines = sym => rss(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(sym)}&region=US&lang=en-US`);
+async function rss(url) {
+  const r = await fetch(url, { headers: { ...UA, Accept: 'application/rss+xml,application/xml,text/xml' }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   return (await r.text()).split(/<item[\s>]/).slice(1).map(ch => { const g = tag => (ch.match(new RegExp(`<${tag}[^>]*>([\\s\\S]*?)</${tag}>`)) || [])[1] || '';
     return { title: strip(g('title')).slice(0, 200), link: strip(g('link')), t: Date.parse(strip(g('pubDate'))) || null }; }).filter(x => x.title && /^https?:\/\//.test(x.link));
@@ -73,6 +77,56 @@ function rsi(c, n = 14) { if (c.length <= n) return null; let g = 0, l = 0; for 
 function atr(b, n = 14) { if (b.length <= n) return null; const tr = b.slice(1).map((x, i) => Math.max(x.h - x.l, Math.abs(x.h - b[i].c), Math.abs(x.l - b[i].c))); return tr.slice(-n).reduce((a, x) => a + x, 0) / n; }
 const r2 = n => Math.round(n * 100) / 100;
 
+// ---------- morning headlines ----------
+const FEEDS = [
+  ['CNBC', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114'],
+  ['CNBC Finance', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664'],
+  ['CNBC Economy', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258'],
+  ['MarketWatch', 'https://feeds.content.dowjones.io/public/rss/mw_topstories'],
+  ['MarketWatch Pulse', 'https://feeds.content.dowjones.io/public/rss/mw_marketpulse'],
+  ['Nasdaq', 'https://www.nasdaq.com/feed/rssoutbound?category=Markets'],
+  ['Seeking Alpha', 'https://seekingalpha.com/market_currents.xml'],
+  ['Investing.com', 'https://www.investing.com/rss/news.rss'],
+];
+const TOPICS = [
+  ['Fed & rates', /\bfed\b|fomc|powell|rate (cut|hike)|interest rate|treasur|yields?\b|central bank/i],
+  ['Economy & data', /\bcpi\b|\bppi\b|inflation|payroll|jobless|unemployment|\bjobs\b|\bgdp\b|retail sales|consumer (confidence|sentiment|spending)|recession|economy/i],
+  ['Earnings', /earnings|\beps\b|revenue|quarterly|guidance|results|beats|misses|outlook/i],
+  ['Deals & IPOs', /merger|acqui|buyout|takeover|\bipo\b|stake|spin-?off/i],
+  ['Analysts', /upgrade|downgrade|price target|analyst|overweight|underweight|outperform/i],
+  ['AI & tech', /\bai\b|artificial intelligence|chip|semiconductor|data cent|cloud|gpu|software/i],
+  ['Energy & commodities', /\boil\b|crude|opec|natural gas|\bgold\b|copper|commodit/i],
+  ['Politics & world', /china|russia|ukraine|israel|iran|\bwar\b|election|congress|white house|tariff|sanction/i],
+];
+const POS = /\b(surge|soar|jump|rall(y|ies)|gain|beat|record high|upgrade|rebound|climb|boost|top estimates|raises?)\w*/i;
+const NEG = /\b(plunge|tumble|slump|sink|fall|drop|miss|downgrade|cut|layoff|slide|selloff|sell-off|rout|warn|lawsuit|probe|loss|crash|lower)\w*/i;
+const NAMES = { apple: 'AAPL', nvidia: 'NVDA', tesla: 'TSLA', microsoft: 'MSFT', amazon: 'AMZN', meta: 'META', alphabet: 'GOOGL', google: 'GOOGL', netflix: 'NFLX', intel: 'INTC',
+  broadcom: 'AVGO', oracle: 'ORCL', salesforce: 'CRM', palantir: 'PLTR', coinbase: 'COIN', jpmorgan: 'JPM', 'goldman sachs': 'GS', 'morgan stanley': 'MS', boeing: 'BA', walmart: 'WMT',
+  costco: 'COST', nike: 'NKE', disney: 'DIS', exxon: 'XOM', chevron: 'CVX', pfizer: 'PFE', 'eli lilly': 'LLY', unitedhealth: 'UNH', 'bank of america': 'BAC',
+  'wells fargo': 'WFC', citigroup: 'C', visa: 'V', mastercard: 'MA', paypal: 'PYPL', uber: 'UBER', airbnb: 'ABNB', shopify: 'SHOP', adobe: 'ADBE', qualcomm: 'QCOM', micron: 'MU',
+  'super micro': 'SMCI', dell: 'DELL', ibm: 'IBM', cisco: 'CSCO', starbucks: 'SBUX', "mcdonald's": 'MCD', 'coca-cola': 'KO', pepsico: 'PEP', 'home depot': 'HD',
+  ford: 'F', 'general motors': 'GM', rivian: 'RIVN', 'advanced micro': 'AMD', amd: 'AMD', 'taiwan semiconductor': 'TSM', tsmc: 'TSM', asml: 'ASML', alibaba: 'BABA',
+  crowdstrike: 'CRWD', snowflake: 'SNOW', robinhood: 'HOOD', 'palo alto': 'PANW', moderna: 'MRNA', 'johnson & johnson': 'JNJ', merck: 'MRK', abbvie: 'ABBV', caterpillar: 'CAT', spotify: 'SPOT' };
+const NAME_RE = new RegExp(`\\b(${Object.keys(NAMES).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})\\b`, 'gi');
+const toneOf = t => { const p = POS.test(t), n = NEG.test(t); return p && !n ? 'pos' : n && !p ? 'neg' : ''; };
+function tickersIn(title) {
+  const out = new Set();
+  for (const m of title.matchAll(NAME_RE)) out.add(NAMES[m[1].toLowerCase()]);
+  for (const m of title.matchAll(/\b(?:NASDAQ|NYSE|NYSEARCA)\s*:\s*([A-Z][A-Z.]{0,5})\b/g)) out.add(m[1]);
+  for (const m of title.matchAll(/\$([A-Z]{2,5})\b/g)) out.add(m[1]);
+  return [...out].filter(s => SYM.test(s));
+}
+// a spread of sources, skipping routine insider-sale notices
+function topPicks(items, n = 8) {
+  const ok = items.filter(i => !/\b(sells?|buys?|sold|bought)\b.*\b(stock|shares)\b/i.test(i.title)), by = new Map(), out = [];
+  for (const i of ok) { if (!by.has(i.src)) by.set(i.src, []); by.get(i.src).push(i); }
+  for (let k = 0; out.length < n && k < 6; k++) for (const list of by.values()) if (list[k] && out.length < n) out.push(list[k]);
+  return out.sort((a, b) => b.t - a.t);
+}
+const chartRead = s => { if (!s || !s.sma50) return null; const up = s.price > s.sma50 && (s.sma200 == null || s.sma50 > s.sma200), down = s.price < s.sma50 && s.sma200 != null && s.sma50 < s.sma200;
+  return { trend: up ? 'up' : down ? 'down' : 'mixed', rsi: Math.round(s.rsi), ret20: r2(s.ret20 * 100), price: r2(s.price), above20: s.sma20 ? s.price > s.sma20 : null,
+    text: `${up ? 'rising' : down ? 'falling' : 'sideways'}${s.rsi > 70 ? ', ran up fast' : s.rsi < 30 ? ', dropped fast' : ''}, ${s.ret20 >= 0 ? '+' : ''}${(s.ret20 * 100).toFixed(0)}% this month` }; };
+
 // ---------- nodes ----------
 const NODES = {
   async universe(ctx) {
@@ -80,8 +134,24 @@ const NODES = {
     ctx.symbols = [...new Set([...ctx.targets.symbols, ...extra].map(s => String(s).toUpperCase()).filter(s => SYM.test(s)))].slice(0, 40);
     return `${ctx.symbols.length} stocks`;
   },
+  async morning(ctx) {
+    const got = await pool(FEEDS, 8, async ([src, url]) => (await rss(url)).map(i => ({ ...i, src })));
+    const ok = got.filter(Array.isArray), seen = new Set(); let items = [];
+    for (const i of ok.flat()) { const k = i.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 70); if (seen.has(k)) continue; seen.add(k); items.push(i); }
+    const fresh = h => items.filter(i => i.t && i.t >= Date.now() - h * 36e5); let use = fresh(20), hours = 20; if (use.length < 15) { use = fresh(72); hours = 72; }
+    use.sort((a, b) => b.t - a.t); for (const i of use) { i.tone = toneOf(i.title); i.tickers = tickersIn(i.title); }
+    const pos = use.filter(i => i.tone === 'pos').length, neg = use.filter(i => i.tone === 'neg').length, by = new Map();
+    for (const i of use) for (const s of i.tickers) { const m = by.get(s) || { sym: s, count: 0, pos: 0, neg: 0, headlines: [] }; m.count++; if (i.tone === 'pos') m.pos++; if (i.tone === 'neg') m.neg++; if (m.headlines.length < 3) m.headlines.push({ title: i.title, link: i.link, src: i.src, tone: i.tone }); by.set(s, m); }
+    const mentions = [...by.values()].sort((a, b) => b.count - a.count).slice(0, 10), added = mentions.filter(m => !ctx.symbols.includes(m.sym)).slice(0, 8).map(m => m.sym);
+    ctx.symbols = [...ctx.symbols, ...added];
+    ctx.brief = { hours, total: use.length, sources: ok.length, mood: { pos, neg, word: pos > neg * 1.4 ? 'leaning positive' : neg > pos * 1.4 ? 'leaning negative' : 'mixed' },
+      topics: TOPICS.map(([n, re]) => [n, use.filter(i => re.test(i.title)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]).slice(0, 5),
+      mentions, added, headlines: topPicks(use).map(i => ({ title: i.title, link: i.link, src: i.src, t: i.t, tone: i.tone })) };
+    if (!ok.length) throw new Error('no news feeds reachable');
+    return `${use.length} headlines from ${ok.length} sources, ${mentions.length} stocks named${added.length ? `, added ${added.join(' ')}` : ''}`;
+  },
   async quant(ctx) {
-    const all = ['SPY', ...ctx.symbols.filter(s => s !== 'SPY')], got = await pool(all, 6, daily); ctx.stats = {}; ctx.skipped = [];
+    const all = [...new Set(['SPY', 'QQQ', ...ctx.symbols])], got = await pool(all, 6, daily); ctx.stats = {}; ctx.skipped = [];
     const calc = (sym, d) => { const b = d.bars, c = b.map(x => x.c), L = c.length - 1, last = b[L], a = atr(b);
       const prior20 = Math.max(...b.slice(L - 20, L).map(x => x.h)), av20 = b.slice(L - 20, L).reduce((t, x) => t + x.v, 0) / 20;
       const rets = c.slice(-21).slice(1).map((x, i) => x / c[c.length - 21 + i] - 1), m = rets.reduce((t, x) => t + x, 0) / rets.length;
@@ -138,6 +208,8 @@ const NODES = {
       const pos = c.headlines.filter(h => h.tone === 'pos').length, neg = c.headlines.filter(h => h.tone === 'neg').length;
       if (pos > neg) { sc += 4; c.reasons.push('recent headlines lean positive'); } else if (neg > pos) { sc -= 8; c.cautions.push('recent headlines lean negative'); }
       if (c.avoid.length) { sc -= 25; c.cautions.push(`headline mentions: ${c.avoid.join(', ')}`); }
+      const inNews = ctx.brief?.mentions.find(m => m.sym === c.sym);
+      if (inNews) { sc += inNews.pos > inNews.neg ? 4 : inNews.neg > inNews.pos ? -4 : 1; c.reasons.push(`named in ${inNews.count} market headline${inNews.count === 1 ? '' : 's'} this morning`); }
       if (c.also.length) { sc += 3; c.reasons.push(`also fits: ${c.also.join(', ')}`); }
       c.score = Math.max(0, Math.min(100, Math.round(sc))); }
     const all = ctx.cands.length;
@@ -148,15 +220,28 @@ const NODES = {
       stats: { rsi: Math.round(c.s.rsi), ret20: r2(c.s.ret20 * 100), relVol: c.s.relVol && r2(c.s.relVol), vol20: Math.round(c.s.vol20 * 100), atr: r2(c.s.atr) } }));
     return `${ctx.ideas.length} of ${all} kept (score ≥ ${T.min_score})`;
   },
+  async brief(ctx) {
+    const B = ctx.brief; if (!B) return 'skipped';
+    const spy = chartRead(ctx.stats.SPY), qqq = chartRead(ctx.stats.QQQ);
+    B.market = { spy, qqq, line: `News is ${B.mood.word} (${B.mood.pos} upbeat vs ${B.mood.neg} downbeat headlines). ` + (spy ? `The market chart (SPY) is ${spy.text}${spy.above20 === false ? ' and under its 20-day average' : ''}.` : '') };
+    const ideaSyms = new Set((ctx.ideas || []).map(i => i.sym));
+    for (const m of B.mentions) { const c = chartRead(ctx.stats[m.sym]); m.chart = c; m.idea = ideaSyms.has(m.sym);
+      const news = m.pos > m.neg ? 'good' : m.neg > m.pos ? 'bad' : 'mixed'; m.news = news;
+      m.read = !c ? 'no chart data' : news === 'good' && c.trend === 'up' ? 'good news and a rising chart: they agree' : news === 'good' && c.trend === 'down' ? 'good news but the chart is still falling: wait for it to turn'
+        : news === 'bad' && c.trend === 'up' ? 'bad news in an uptrend: watch if it holds its 50-day average' : news === 'bad' && c.trend === 'down' ? 'bad news and a falling chart: they agree, avoid for now'
+        : news === 'mixed' ? `in the news, no clear tone; chart is ${c.trend === 'mixed' ? 'sideways' : c.trend === 'up' ? 'rising' : 'falling'}` : `${news} news, chart is sideways: no clear read`;
+      m.agree = c && ((news === 'good' && c.trend === 'up') || (news === 'bad' && c.trend === 'down')) ? 'agree' : c && ((news === 'good' && c.trend === 'down') || (news === 'bad' && c.trend === 'up')) ? 'conflict' : ''; }
+    return `${B.mentions.filter(m => m.chart).length} news stocks checked against their charts`;
+  },
 };
-const ORDER = ['universe', 'quant', 'setups', 'news', 'plan', 'rank'];
+const ORDER = ['universe', 'morning', 'quant', 'setups', 'news', 'plan', 'rank', 'brief'];
 
 async function run(targets, opts = {}) {
   const ctx = { targets: cleanTargets(targets), watch: opts.watch || [], ideas: [] }, trace = [], t0 = Date.now();
   for (const id of ORDER) { const t = Date.now(); let note, ok = true;
     try { note = await NODES[id](ctx); } catch (e) { ok = false; note = e.message; }
     trace.push({ id, what: NODE_INFO[id], ok, note, ms: Date.now() - t }); if (!ok) break; }
-  return { at: Date.now(), ms: Date.now() - t0, source: opts.source || 'this Mac', ideas: ctx.ideas || [], trace, skipped: ctx.skipped || [], market: ctx.spy ? { spyAbove50: ctx.spy.price > ctx.spy.sma50, asOf: ctx.spy.date } : null,
+  return { at: Date.now(), ms: Date.now() - t0, source: opts.source || 'this Mac', ideas: ctx.ideas || [], brief: ctx.brief || null, trace, skipped: ctx.skipped || [], market: ctx.spy ? { spyAbove50: ctx.spy.price > ctx.spy.sma50, asOf: ctx.spy.date } : null,
     note: 'Ideas are research leads from past prices and headlines. They are not predictions or advice, and nothing is ordered automatically.' };
 }
 module.exports = { run, cleanTargets, DEFAULT_TARGETS, SETUPS, NODE_INFO };

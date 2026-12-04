@@ -1,8 +1,145 @@
 {
- "at": 1796358492326,
- "ms": 1210,
+ "at": 1796358820802,
+ "ms": 1639,
  "source": "command line",
  "ideas": [
+  {
+   "id": "CRWD-breakout20-2026-12-03",
+   "sym": "CRWD",
+   "name": "CrowdStrike Holdings, Inc.",
+   "setup": "breakout20",
+   "setupName": "New 20-day high",
+   "score": 96,
+   "asOf": "2026-12-03",
+   "price": 271.62,
+   "trigger": 278.38,
+   "stop": 269.73,
+   "target": 295.68,
+   "R": 2,
+   "risk": 8.65,
+   "riskPct": 3.11,
+   "reasons": [
+    "closed at a new 20-day high (above $256.73)",
+    "above its 50-day average",
+    "long-term trend is up",
+    "beat the market by 34 points over 3 months",
+    "1.9× normal volume today",
+    "recent headlines lean positive",
+    "named in 1 market headline this morning",
+    "also fits: Strong trend leader"
+   ],
+   "cautions": [
+    "the overall market is below its 50-day average"
+   ],
+   "headlines": [
+    {
+     "title": "CrowdStrike, IBD Stock Of The Day, Girds For AI Hacker Battle",
+     "link": "https://finance.yahoo.com/m/af2ffd7f-6e23-33d2-8f23-f6133759fae0/crowdstrike%2C-ibd-stock-of-the.html?.tsrc=rss",
+     "t": 1796333622000,
+     "tone": ""
+    },
+    {
+     "title": "CrowdStrike CEO Sold Stock—but Just Missed the Quantum-Triggered Cybersecurity Rally",
+     "link": "https://finance.yahoo.com/m/0bfc5b4a-b54b-33c6-b042-ae051b3224c5/crowdstrike-ceo-sold.html?.tsrc=rss",
+     "t": 1796333400000,
+     "tone": "pos"
+    },
+    {
+     "title": "CrowdStrike Upgrades Falcon Cloud Security as ARR Surpasses $1 Billion. The Next Leg Higher for CRWD Stock Will Likely Be Slower.",
+     "link": "https://www.barchart.com/story/news/9128424/crowdstrike-upgrades-falcon-cloud-security-as-arr-surpasses-1-billion-the-next-leg-higher-for-crwd-stock-will-likely-be-slower?.tsrc=rss",
+     "t": 1796331576000,
+     "tone": "pos"
+    },
+    {
+     "title": "3 Reasons to Hold Zscaler Through the CrowdStrike Deal",
+     "link": "https://www.fool.com/investing/2026/12/03/3-reasons-to-hold-zscaler-through-the-crowdstrike-deal/?.tsrc=rss",
+     "t": 1796321942000,
+     "tone": ""
+    },
+    {
+     "title": "Bitcoin Dives, Cybersecurity Stocks Jump As AI Sparks Rush To Encryption Upgrades",
+     "link": "https://finance.yahoo.com/m/81456489-61b7-3ae6-ac05-bc3288a04514/bitcoin-dives%2C-cybersecurity.html?.tsrc=rss",
+     "t": 1796320662000,
+     "tone": "pos"
+    }
+   ],
+   "stats": {
+    "rsi": 65,
+    "ret20": 12.71,
+    "relVol": 1.87,
+    "vol20": 88,
+    "atr": 17.29
+   }
+  },
+  {
+   "id": "PANW-breakout20-2026-12-03",
+   "sym": "PANW",
+   "name": "Palo Alto Networks, Inc.",
+   "setup": "breakout20",
+   "setupName": "New 20-day high",
+   "score": 89,
+   "asOf": "2026-12-03",
+   "price": 461.91,
+   "trigger": 474.3,
+   "stop": 461.04,
+   "target": 500.82,
+   "R": 2,
+   "risk": 13.26,
+   "riskPct": 2.8,
+   "reasons": [
+    "closed at a new 20-day high (above $411.85)",
+    "above its 50-day average",
+    "long-term trend is up",
+    "beat the market by 41 points over 3 months",
+    "2.4× normal volume today",
+    "recent headlines lean positive",
+    "named in 1 market headline this morning",
+    "also fits: Strong trend leader"
+   ],
+   "cautions": [
+    "stretched far above its 20-day average",
+    "the overall market is below its 50-day average"
+   ],
+   "headlines": [
+    {
+     "title": "Nvidia, Palo Alto, Strategy, Quantinuum, Salesforce, Anthropic, and More Stocks That Explain Today’s Market",
+     "link": "https://finance.yahoo.com/m/152bfac6-7cfb-3377-8d7c-dae287979aeb/nvidia%2C-palo-alto%2C-strategy%2C.html?.tsrc=rss",
+     "t": 1796335980000,
+     "tone": ""
+    },
+    {
+     "title": "Dow Snaps Winning Streak as Salesforce, Nvidia Tumble: Stock Market Today",
+     "link": "https://www.kiplinger.com/investing/stocks/dow-snaps-winning-streak-as-salesforce-nvidia-tumble-stock-market-today?.tsrc=rss",
+     "t": 1796332192000,
+     "tone": ""
+    },
+    {
+     "title": "Former NSA and CIA Director, Former U.S. Cyber Command Executive Director, and Palo Alto Networks Principal Architect Join Symmatrics Boards",
+     "link": "https://finance.yahoo.com/technology/ai/articles/former-nsa-cia-director-former-195200138.html?.tsrc=rss",
+     "t": 1796327520000,
+     "tone": ""
+    },
+    {
+     "title": "Cybersecurity stocks surge after warning over AI threats to encryption",
+     "link": "https://www.proactiveinvestors.com/companies/news/1102931/cybersecurity-stocks-surge-after-warning-over-ai-threats-to-encryption-1102931.html?.tsrc=rss",
+     "t": 1796320140000,
+     "tone": "pos"
+    },
+    {
+     "title": "I Identified 7 Cybersecurity Stocks in September. The NSA Just Changed the Investment Thesis",
+     "link": "https://247wallst.com/investing/2026/12/03/i-identified-7-cybersecurity-stocks-in-september-the-nsa-just-changed-the-investment-thesis/?.tsrc=rss",
+     "t": 1796337282000,
+     "tone": ""
+    }
+   ],
+   "stats": {
+    "rsi": 74,
+    "ret20": 32.72,
+    "relVol": 2.39,
+    "vol20": 89,
+    "atr": 26.51
+   }
+  },
   {
    "id": "COST-pullback-2026-12-03",
    "sym": "COST",
@@ -36,6 +173,12 @@
      "tone": ""
     },
     {
+     "title": "As Nvidia and Other AI Stocks Bleed Red for 2026, Powerhouse Costco Stock Is Up More Than 25%",
+     "link": "https://www.barchart.com/story/news/9130012/as-nvidia-and-other-ai-stocks-bleed-red-for-2026-powerhouse-costco-stock-is-up-more-than-25?.tsrc=rss",
+     "t": 1796336324000,
+     "tone": ""
+    },
+    {
      "title": "Costco sales growth accelerates as Bank of America raises earnings forecasts",
      "link": "https://www.proactiveinvestors.com/companies/news/1102940/costco-sales-growth-accelerates-as-bank-of-america-raises-earnings-forecasts-1102940.html?.tsrc=rss",
      "t": 1796327940000,
@@ -52,12 +195,6 @@
      "link": "https://finance.yahoo.com/markets/stocks/articles/costco-wholesale-apos-strong-sales-160546959.html?.tsrc=rss",
      "t": 1796313946000,
      "tone": "pos"
-    },
-    {
-     "title": "Costco November net sales rise 11.9% to $26.45bn",
-     "link": "https://www.retail-insight-network.com/news/costco-november-net-sales-rise-11-9/?.tsrc=rss",
-     "t": 1796309865000,
-     "tone": ""
     }
    ],
    "stats": {
@@ -134,12 +271,80 @@
    }
   },
   {
+   "id": "IBM-breakout20-2026-12-03",
+   "sym": "IBM",
+   "name": "International Business Machines",
+   "setup": "breakout20",
+   "setupName": "New 20-day high",
+   "score": 73,
+   "asOf": "2026-12-03",
+   "price": 274.67,
+   "trigger": 277.61,
+   "stop": 273.36,
+   "target": 286.11,
+   "R": 2,
+   "risk": 4.25,
+   "riskPct": 1.53,
+   "reasons": [
+    "closed at a new 20-day high (above $258.59)",
+    "above its 50-day average",
+    "beat the market by 18 points over 3 months",
+    "3.1× normal volume today",
+    "recent headlines lean positive",
+    "named in 1 market headline this morning"
+   ],
+   "cautions": [
+    "long-term trend is down",
+    "stretched far above its 20-day average",
+    "the overall market is below its 50-day average"
+   ],
+   "headlines": [
+    {
+     "title": "IBM Shares Rip As Tech Giants Back Post-Quantum Security Acceleration: Analyst Calls It A ‘Real Moment For IBM’",
+     "link": "https://stocktwits.com/news-articles/markets/equity/ibm-shares-rip-as-tech-giants-back-post-quantum-security-acceleration-analyst-calls-it-a-real-moment-for-ibm/cN541CbR9AC?.tsrc=rss",
+     "t": 1796354481000,
+     "tone": ""
+    },
+    {
+     "title": "IBM CEO Urges Immediate Action on Post-Quantum Security, Points to Technology and Expertise Available Today",
+     "link": "https://finance.yahoo.com/technology/ai/articles/ibm-ceo-urges-immediate-action-191800072.html?.tsrc=rss",
+     "t": 1796325480000,
+     "tone": ""
+    },
+    {
+     "title": "What Is IBM (IBM) Proving With A Major Bank’s Quantum Utility Milestone?",
+     "link": "https://finance.yahoo.com/technology/ai/articles/ibm-ibm-proving-major-bank-181047888.html?.tsrc=rss",
+     "t": 1796321447000,
+     "tone": ""
+    },
+    {
+     "title": "North America Clinical Data Analytics Solutions Market Forecast to Reach $3.25 Billion by 2032 as the US Holds 80.2% Share, Profiling Oracle, IQVIA, SAS, IBM, Veeva & Other Key Players",
+     "link": "https://finance.yahoo.com/healthcare/articles/north-america-clinical-data-analytics-163600820.html?.tsrc=rss",
+     "t": 1796315760000,
+     "tone": ""
+    },
+    {
+     "title": "IBM Jumps 7% on Encryption Jitters: Can IBM Stock Break Above $300 in December?",
+     "link": "https://247wallst.com/investing/2026/12/03/ibm-jumps-7-on-encryption-jitters-can-ibm-stock-break-above-300-in-december/?.tsrc=rss",
+     "t": 1796313289000,
+     "tone": "pos"
+    }
+   ],
+   "stats": {
+    "rsi": 72,
+    "ret20": 8,
+    "relVol": 3.09,
+    "vol20": 46,
+    "atr": 8.49
+   }
+  },
+  {
    "id": "TSLA-leader-2026-12-03",
    "sym": "TSLA",
    "name": "Tesla, Inc.",
    "setup": "leader",
    "setupName": "Strong trend leader",
-   "score": 64,
+   "score": 60,
    "asOf": "2026-12-03",
    "price": 424.76,
    "trigger": 430.51,
@@ -152,7 +357,8 @@
     "up 10% in a month and beating the market",
     "above its 50-day average",
     "long-term trend is up",
-    "beat the market by 19 points over 3 months"
+    "beat the market by 19 points over 3 months",
+    "named in 5 market headlines this morning"
    ],
    "cautions": [
     "the overall market is below its 50-day average",
@@ -199,6 +405,387 @@
    }
   }
  ],
+ "brief": {
+  "hours": 20,
+  "total": 74,
+  "sources": 8,
+  "mood": {
+   "pos": 4,
+   "neg": 7,
+   "word": "leaning negative"
+  },
+  "topics": [
+   [
+    "AI & tech",
+    8
+   ],
+   [
+    "Earnings",
+    5
+   ],
+   [
+    "Deals & IPOs",
+    5
+   ],
+   [
+    "Economy & data",
+    4
+   ],
+   [
+    "Fed & rates",
+    1
+   ]
+  ],
+  "mentions": [
+   {
+    "sym": "TSLA",
+    "count": 5,
+    "pos": 0,
+    "neg": 1,
+    "headlines": [
+     {
+      "title": "Should You Buy Tesla Stock Before a Possible SpaceX Merger?",
+      "link": "https://www.nasdaq.com/articles/should-you-buy-tesla-stock-possible-spacex-merger",
+      "src": "Nasdaq",
+      "tone": ""
+     },
+     {
+      "title": "Tesla CEO Elon Musk warns of Cybercab risks: ‘Taxi life is a hard life’",
+      "link": "https://www.cnbc.com/2026/12/03/tesla-ceo-elon-musk-warns-of-cybercab-risk-taxi-life-is-a-hard-life.html",
+      "src": "CNBC",
+      "tone": "neg"
+     },
+     {
+      "title": "Tesla&#x2019;s annual meeting covers everything under the sun &#x2014; except what investors care about most",
+      "link": "https://www.marketwatch.com/story/teslas-annual-meeting-covers-everything-under-the-sun-except-what-investors-care-about-most-867e9c4c?mod=mw_rss_topstories",
+      "src": "MarketWatch",
+      "tone": ""
+     }
+    ],
+    "chart": {
+     "trend": "up",
+     "rsi": 63,
+     "ret20": 10.27,
+     "price": 424.76,
+     "above20": true,
+     "text": "rising, +10% this month"
+    },
+    "idea": true,
+    "news": "bad",
+    "read": "bad news in an uptrend: watch if it holds its 50-day average",
+    "agree": "conflict"
+   },
+   {
+    "sym": "NVDA",
+    "count": 4,
+    "pos": 0,
+    "neg": 0,
+    "headlines": [
+     {
+      "title": "Jensen Huang testimony shows national security commitment, Nvidia says",
+      "link": "https://www.cnbc.com/2026/12/04/jensen-huang-nvidia-national-security.html",
+      "src": "CNBC",
+      "tone": ""
+     },
+     {
+      "title": "Nvidia&#x2019;s Jensen Huang is under fire and AI volatility is rising. Here&#x2019;s how exposed the S&P 500 really is.",
+      "link": "https://www.marketwatch.com/story/nvidias-jensen-huang-is-battling-to-defend-his-stewardship-over-the-ai-ecosystem-and-heres-how-exposed-the-s-p-500-really-is-d5330984?mod=mw_rss_topstories",
+      "src": "MarketWatch",
+      "tone": ""
+     },
+     {
+      "title": "‘You sold out your country’: Six takeaways from the Nvidia CEO’s Senate hearing",
+      "link": "https://www.cnbc.com/2026/12/03/jensen-huang-senate-testimony-takeaways.html",
+      "src": "CNBC",
+      "tone": ""
+     }
+    ],
+    "chart": {
+     "trend": "down",
+     "rsi": 39,
+     "ret20": -24.76,
+     "price": 150.57,
+     "above20": false,
+     "text": "falling, -25% this month"
+    },
+    "idea": false,
+    "news": "mixed",
+    "read": "in the news, no clear tone; chart is falling",
+    "agree": ""
+   },
+   {
+    "sym": "META",
+    "count": 2,
+    "pos": 0,
+    "neg": 1,
+    "headlines": [
+     {
+      "title": "Meta declares $0.525 dividend",
+      "link": "https://seekingalpha.com/news/4679397-meta-declares-0_525-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+      "src": "Seeking Alpha",
+      "tone": ""
+     },
+     {
+      "title": "Meta Stock Could Post Only Its 3rd Full-Year Loss as a Public Company. History Says What Came Next.",
+      "link": "https://www.nasdaq.com/articles/meta-stock-could-post-only-its-3rd-full-year-loss-public-company-history-says-what-came",
+      "src": "Nasdaq",
+      "tone": "neg"
+     }
+    ],
+    "chart": {
+     "trend": "mixed",
+     "rsi": 49,
+     "ret20": -0.4,
+     "price": 627.51,
+     "above20": true,
+     "text": "sideways, -0% this month"
+    },
+    "idea": false,
+    "news": "bad",
+    "read": "bad news, chart is sideways: no clear read",
+    "agree": ""
+   },
+   {
+    "sym": "CRM",
+    "count": 1,
+    "pos": 0,
+    "neg": 0,
+    "headlines": [
+     {
+      "title": "Salesforce declares $0.44 dividend",
+      "link": "https://seekingalpha.com/news/4679396-salesforce-declares-0_44-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+      "src": "Seeking Alpha",
+      "tone": ""
+     }
+    ],
+    "chart": {
+     "trend": "mixed",
+     "rsi": 31,
+     "ret20": -19.48,
+     "price": 182.88,
+     "above20": false,
+     "text": "sideways, -19% this month"
+    },
+    "idea": false,
+    "news": "mixed",
+    "read": "in the news, no clear tone; chart is sideways",
+    "agree": ""
+   },
+   {
+    "sym": "NKE",
+    "count": 1,
+    "pos": 0,
+    "neg": 1,
+    "headlines": [
+     {
+      "title": "Moody's downgrades Nike on prolonged turnaround, weak cash flow",
+      "link": "https://www.cnbc.com/2026/12/04/moodys-nike-investment-rating-downgrade.html",
+      "src": "CNBC",
+      "tone": "neg"
+     }
+    ],
+    "chart": {
+     "trend": "down",
+     "rsi": 48,
+     "ret20": -10.92,
+     "price": 36.07,
+     "above20": false,
+     "text": "falling, -11% this month"
+    },
+    "idea": false,
+    "news": "bad",
+    "read": "bad news and a falling chart: they agree, avoid for now",
+    "agree": "agree"
+   },
+   {
+    "sym": "AMZN",
+    "count": 1,
+    "pos": 0,
+    "neg": 0,
+    "headlines": [
+     {
+      "title": "Amazon buys 120 satellite launches with Bezos’ Blue Origin amid rocket capacity crunch",
+      "link": "https://www.cnbc.com/2026/12/03/amazon-blue-origin-new-glenn-launches.html",
+      "src": "CNBC",
+      "tone": ""
+     }
+    ],
+    "chart": {
+     "trend": "up",
+     "rsi": 51,
+     "ret20": -2.73,
+     "price": 258.78,
+     "above20": false,
+     "text": "rising, -3% this month"
+    },
+    "idea": false,
+    "news": "mixed",
+    "read": "in the news, no clear tone; chart is rising",
+    "agree": ""
+   },
+   {
+    "sym": "CRWD",
+    "count": 1,
+    "pos": 1,
+    "neg": 0,
+    "headlines": [
+     {
+      "title": "Cyber stocks soar on new AI fears. How we view the moves in CrowdStrike and Palo Alto",
+      "link": "https://www.cnbc.com/investingclub/2026/12/03/cyber-stocks-soar-on-new-ai-fears-how-we-view-crowdstrike-palo-alto.html",
+      "src": "CNBC",
+      "tone": "pos"
+     }
+    ],
+    "chart": {
+     "trend": "up",
+     "rsi": 65,
+     "ret20": 12.71,
+     "price": 271.62,
+     "above20": true,
+     "text": "rising, +13% this month"
+    },
+    "idea": true,
+    "news": "good",
+    "read": "good news and a rising chart: they agree",
+    "agree": "agree"
+   },
+   {
+    "sym": "PANW",
+    "count": 1,
+    "pos": 1,
+    "neg": 0,
+    "headlines": [
+     {
+      "title": "Cyber stocks soar on new AI fears. How we view the moves in CrowdStrike and Palo Alto",
+      "link": "https://www.cnbc.com/investingclub/2026/12/03/cyber-stocks-soar-on-new-ai-fears-how-we-view-crowdstrike-palo-alto.html",
+      "src": "CNBC",
+      "tone": "pos"
+     }
+    ],
+    "chart": {
+     "trend": "up",
+     "rsi": 74,
+     "ret20": 32.72,
+     "price": 461.91,
+     "above20": true,
+     "text": "rising, ran up fast, +33% this month"
+    },
+    "idea": true,
+    "news": "good",
+    "read": "good news and a rising chart: they agree",
+    "agree": "agree"
+   },
+   {
+    "sym": "IBM",
+    "count": 1,
+    "pos": 0,
+    "neg": 0,
+    "headlines": [
+     {
+      "title": "IBM shares are up on the encryption fears. Why Big Blue could be a winner here",
+      "link": "https://www.cnbc.com/2026/12/03/ibm-shares-are-up-on-the-encryption-fears-why-big-blue-could-be-a-winner-here.html",
+      "src": "CNBC",
+      "tone": ""
+     }
+    ],
+    "chart": {
+     "trend": "mixed",
+     "rsi": 72,
+     "ret20": 8,
+     "price": 274.67,
+     "above20": true,
+     "text": "sideways, ran up fast, +8% this month"
+    },
+    "idea": true,
+    "news": "mixed",
+    "read": "in the news, no clear tone; chart is sideways",
+    "agree": ""
+   }
+  ],
+  "added": [
+   "NKE",
+   "CRWD",
+   "PANW",
+   "IBM"
+  ],
+  "headlines": [
+   {
+    "title": "Why is MiniMax stock surging today?",
+    "link": "https://www.investing.com/news/stock-market-news/why-is-minimax-stock-surging-today-93CH-5066101",
+    "src": "Investing.com",
+    "t": 1796376182000,
+    "tone": ""
+   },
+   {
+    "title": "Asian stocks slide as OpenAI revenue shortfall rekindles AI spending fears",
+    "link": "https://www.investing.com/news/stock-market-news/asian-stocks-slide-as-openai-revenue-shortfall-rekindles-ai-spending-fears-5066099",
+    "src": "Investing.com",
+    "t": 1796375807000,
+    "tone": "neg"
+   },
+   {
+    "title": "Meta declares $0.525 dividend",
+    "link": "https://seekingalpha.com/news/4679397-meta-declares-0_525-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "src": "Seeking Alpha",
+    "t": 1796358495000,
+    "tone": ""
+   },
+   {
+    "title": "Salesforce declares $0.44 dividend",
+    "link": "https://seekingalpha.com/news/4679396-salesforce-declares-0_44-dividend?utm_source=feed_news_all&utm_medium=referral&feed_item_type=news",
+    "src": "Seeking Alpha",
+    "t": 1796358406000,
+    "tone": ""
+   },
+   {
+    "title": "U.S. lawmakers set to vote on shutting Chinese automakers out of American market",
+    "link": "https://www.cnbc.com/2026/12/03/china-automakers-byd-car-ban-congress-.html",
+    "src": "CNBC",
+    "t": 1796356301000,
+    "tone": ""
+   },
+   {
+    "title": "Westinghouse Is Heading for an IPO. Here’s What Cameco Shareholders Should Watch Before It Prices.",
+    "link": "https://www.nasdaq.com/articles/westinghouse-heading-ipo-heres-what-cameco-shareholders-should-watch-it-prices",
+    "src": "Nasdaq",
+    "t": 1796356262000,
+    "tone": ""
+   },
+   {
+    "title": "Anthropic is getting fast-tracked into the Nasdaq-100 just weeks after its market debut",
+    "link": "https://www.marketwatch.com/story/anthropic-is-getting-fast-tracked-into-the-nasdaq-100-just-weeks-after-its-market-debut-f235a13e?mod=mw_rss_topstories",
+    "src": "MarketWatch",
+    "t": 1796351640000,
+    "tone": ""
+   },
+   {
+    "title": "Gold jumps almost 3% as bitcoin slides on latest encryption panic",
+    "link": "https://www.cnbc.com/2026/12/03/gold-jumps-2percent-as-bitcoin-slides-on-latest-encryption-panic-.html",
+    "src": "CNBC Finance",
+    "t": 1796328293000,
+    "tone": ""
+   }
+  ],
+  "market": {
+   "spy": {
+    "trend": "mixed",
+    "rsi": 50,
+    "ret20": -3.6,
+    "price": 739.18,
+    "above20": true,
+    "text": "sideways, -4% this month"
+   },
+   "qqq": {
+    "trend": "mixed",
+    "rsi": 50,
+    "ret20": -2.86,
+    "price": 672.16,
+    "above20": true,
+    "text": "sideways, -3% this month"
+   },
+   "line": "News is leaning negative (4 upbeat vs 7 downbeat headlines). The market chart (SPY) is sideways, -4% this month."
+  }
+ },
  "trace": [
   {
    "id": "universe",
@@ -208,38 +795,52 @@
    "ms": 0
   },
   {
+   "id": "morning",
+   "what": "Read the market headlines since yesterday",
+   "ok": true,
+   "note": "74 headlines from 8 sources, 9 stocks named, added NKE CRWD PANW IBM",
+   "ms": 794
+  },
+  {
    "id": "quant",
    "what": "Measure trend, speed, swings and volume",
    "ok": true,
-   "note": "20 measured",
-   "ms": 985
+   "note": "24 measured",
+   "ms": 538
   },
   {
    "id": "setups",
    "what": "Look for the setups you asked for",
    "ok": true,
-   "note": "3 candidates",
+   "note": "6 candidates",
    "ms": 0
   },
   {
    "id": "news",
    "what": "Read recent headlines for each candidate",
    "ok": true,
-   "note": "15 headlines",
-   "ms": 225
+   "note": "30 headlines",
+   "ms": 306
   },
   {
    "id": "plan",
    "what": "Work out a buy level, stop and goal",
    "ok": true,
-   "note": "3 plans",
+   "note": "6 plans",
    "ms": 0
   },
   {
    "id": "rank",
    "what": "Score, sort and keep the best",
    "ok": true,
-   "note": "3 of 3 kept (score ≥ 55)",
+   "note": "6 of 6 kept (score ≥ 55)",
+   "ms": 1
+  },
+  {
+   "id": "brief",
+   "what": "Compare the news with each chart",
+   "ok": true,
+   "note": "9 news stocks checked against their charts",
    "ms": 0
   }
  ],

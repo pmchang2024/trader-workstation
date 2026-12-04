@@ -16,6 +16,14 @@
     $('#idRun').disabled = A.busy; $('#idRun').textContent = A.busy ? 'Researching…' : 'Run research';
     $('#idAge').textContent = r ? `${r.source || 'this Mac'} · ${ago(r.at)}` : '';
     $('#idTrace').innerHTML = r ? r.trace.map(s => `<span class="${s.ok ? '' : 'bad'}" title="${esc(s.what)}">${esc(s.id)} <b>${esc(s.note)}</b></span>`).join('') : '';
+    const B = r?.brief;
+    $('#idBrief').innerHTML = !B ? '' : `<details class="brief" ${LS.get('brief.open', true) ? 'open' : ''}><summary style="cursor:pointer;list-style:none"><span class="lbl" style="color:#ffd27a">☀ Morning brief · ${B.total} headlines, last ${B.hours} h</span>
+        <div class="bl">${esc(B.market?.line || '')}</div></summary>
+      <div class="id-trace" style="margin:6px 0">${B.topics.map(([n, c]) => `<span>${esc(n)} <b>${c}</b></span>`).join('')}</div>
+      ${B.mentions.length ? `<div class="lbl" style="margin:6px 0 2px">Stocks in the news vs their charts</div><table><tbody>${B.mentions.map(m => `<tr class="click" data-sym="${esc(m.sym)}"><td><b>${esc(m.sym)}</b></td><td class="dim">${m.count}×</td>
+        <td class="${m.news === 'good' ? 'up' : m.news === 'bad' ? 'dn' : 'dim'}">${m.news} news</td><td>${m.chart ? `<span class="${m.chart.trend === 'up' ? 'up' : m.chart.trend === 'down' ? 'dn' : 'dim'}">${m.chart.trend === 'up' ? '▲' : m.chart.trend === 'down' ? '▼' : '•'}</span> ${esc(m.chart.text)}` : '—'}</td>
+        <td class="${m.agree === 'agree' ? 'up' : m.agree === 'conflict' ? 'am' : 'dim'}">${esc(m.read)}${m.idea ? ' · <b>idea below</b>' : ''}</td></tr>`).join('')}</tbody></table>` : ''}
+      <div class="lbl" style="margin:8px 0 2px">Top headlines</div><div class="hl">${B.headlines.map(h => `<a href="${esc(h.link)}" target="_blank" rel="noopener"><span class="${h.tone === 'pos' ? 'up' : h.tone === 'neg' ? 'dn' : 'dim'}">●</span> ${esc(h.title)} <span class="dim">· ${esc(h.src)}</span></a>`).join('')}</div></details>`;
     const list = ideas();
     $('#ideas').innerHTML = !r ? '<div class="dim" style="padding:6px 0">No research yet. Set your targets, then press <b>Run research</b>.</div>'
       : !list.length ? `<div class="dim" style="padding:6px 0">No ideas passed your targets this run${r.ideas.length ? ' (the rest were dismissed)' : ''}. That is a normal result: most days most stocks have no clean setup.</div>`
@@ -51,13 +59,13 @@
     $('#tgSyms').value = T.symbols.join(', '); $('#tgWatch').checked = !!T.use_watchlist;
     $('#tgSetups').innerHTML = Object.entries(A.data.setups).map(([k, n]) => `<label style="flex-direction:row;align-items:center;gap:6px;font-size:11.5px;color:var(--text)"><input type="checkbox" value="${k}" style="width:auto" ${T.setups.includes(k) ? 'checked' : ''}> ${esc(n)}</label>`).join('');
     $('#tgMin').value = T.min_score; $('#tgMax').value = T.max_ideas; $('#tgAtr').value = T.stop_atr; $('#tgR').value = String(T.target_r); $('#tgPrice').value = T.min_price; $('#tgVol').value = T.min_dollar_volume_m;
-    $('#tgAvoid').value = T.avoid_words.join(', '); $('#tgAuto').value = T.auto_minutes; $('#tgGh').value = T.github_ideas_url; $('#mTargets').classList.add('on');
+    $('#tgAvoid').value = T.avoid_words.join(', '); $('#tgAuto').value = T.auto_minutes; $('#tgMorning').value = T.morning_time; $('#tgGh').value = T.github_ideas_url; $('#mTargets').classList.add('on');
   }
   async function saveTargets() {
     try {
       const r = await call('agents/targets', { symbols: $('#tgSyms').value, use_watchlist: $('#tgWatch').checked, setups: [...document.querySelectorAll('#tgSetups input:checked')].map(x => x.value),
         min_score: $('#tgMin').value, max_ideas: $('#tgMax').value, stop_atr: $('#tgAtr').value, target_r: $('#tgR').value, min_price: $('#tgPrice').value, min_dollar_volume_m: $('#tgVol').value,
-        avoid_words: $('#tgAvoid').value, auto_minutes: $('#tgAuto').value, github_ideas_url: $('#tgGh').value });
+        avoid_words: $('#tgAvoid').value, auto_minutes: $('#tgAuto').value, morning_time: $('#tgMorning').value.trim(), github_ideas_url: $('#tgGh').value });
       A.data.targets = r.targets; $('#mTargets').classList.remove('on'); toast('Targets saved.', 'g'); runResearch();
     } catch (e) { toast(`<b>Could not save</b><br>${esc(e.message)}`, 'r'); }
   }
@@ -122,6 +130,19 @@
     A.auto = true; A.state = ''; renderAuto(); log(`AUTOPILOT on (Alpaca paper, min score ${+$('#autoMin').value || 70})`); tick();
   }
 
+  // run once each trading morning (also the first time the app is opened after that time)
+  function morningDue() {
+    const mt = hm2min(A.data?.targets?.morning_time), mk = market(), n = mk.n, r = A.data?.result; if (mt == null || !mk.s || n.min < mt || A.busy) return false;
+    if (LS.get('brief.day', '') === n.date) return false;
+    if (r) { const rn = ny(new Date(r.at)); if (rn.date === n.date && rn.min >= mt) { LS.set('brief.day', n.date); return false; } }
+    return true;
+  }
+  async function morningRun() {
+    if (!morningDue()) return; const day = ny().date; LS.set('brief.day', day);
+    await runResearch(true); const r = A.data?.result, B = r?.brief; if (!B) return;
+    ring('☀ Morning brief ready', `${B.market?.line || ''} ${ideas().length} idea${ideas().length === 1 ? '' : 's'} in the inbox.`, 'a');
+  }
+
   function wire() {
     $('#autoMin').value = LS.get('auto.min', 70); $('#autoMin').onchange = () => { LS.set('auto.min', Math.max(50, Math.min(100, +$('#autoMin').value || 70))); $('#autoMin').value = LS.get('auto.min', 70); };
     $('#idRun').onclick = () => runResearch(); $('#idTargets').onclick = openTargets;
@@ -130,8 +151,11 @@
       if (l) { ev.preventDefault(); loadIdea(l.dataset.load); }
       if (d) { ev.preventDefault(); LS.set('ideas.dismissed', [...dismissed(), d.dataset.dis].slice(-300)); render(); } };
     $('#autoBtn').onclick = toggleAuto;
-    load();
+    $('#idBrief').onclick = ev => { const t = ev.target.closest('[data-sym]'); if (t && !ev.target.closest('a')) loadSymbol(t.dataset.sym); };
+    $('#idBrief').addEventListener('toggle', ev => LS.set('brief.open', ev.target.open), true);
+    load().then(morningRun);
     setInterval(() => { if (A.auto) tick(); }, 20000);
+    setInterval(morningRun, 60000);
     setInterval(() => { const m = A.data?.targets?.auto_minutes, r = A.data?.result; if (m > 0 && !A.busy && !document.hidden && (!r || Date.now() - r.at > m * 60000)) runResearch(true); else if (r) $('#idAge').textContent = `${r.source || 'this Mac'} · ${ago(r.at)}`; }, 60000);
     window.__auto = { tick, state: () => A };                                         // for testing from the console
   }
