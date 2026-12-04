@@ -14,6 +14,9 @@ Strings connect related things like an evidence board (`strings.js`, a small rop
 ## Research agents
 `node research.js --out ideas.json` studies the stocks in `targets.json` and writes trade ideas (a buy level, a stop, a goal and the reasons). The workflow in `.github/workflows/research.yml` runs it on weekdays and saves `ideas.json` here. It only reads public market data and never places orders.
 
+## Memory
+The agents keep a record (`memory.js`) and use it. On every run they (1) replay the same setup rules over the past year of daily prices to see what each idea would have done, (2) check what really happened to the ideas they gave you before, using 5-minute prices, and (3) nudge each new idea's score up or down by a few points from that record. Real ideas count three times as much as replayed ones, small samples are pulled toward zero, and the change is capped. The record lives in `memory.json` in the app's data folder (or `--memory file` on the command line). It describes the past and does not promise the future.
+
 ## Notes
 - Data comes from free, unofficial Yahoo Finance endpoints and can be delayed.
 - Broker keys are never stored in this folder.

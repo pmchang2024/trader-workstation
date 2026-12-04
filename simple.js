@@ -121,7 +121,7 @@
     ['#kv', null, 'sym'],
     ['#chartWrap', null, 'chart'],
     ['#leanCard', null, 'lean'],
-    ['#ideas', 'Helpers that study your stocks and suggest trades: a price to buy above, a price to sell if wrong, and a profit goal, with the reasons. The number is a score out of 100. They are ideas, not promises.'],
+    ['#ideas', 'Helpers that study your stocks and suggest trades: a price to buy above, a price to sell if wrong, and a profit goal, with the reasons. The number is a score out of 100. The helpers remember how past ideas turned out and raise or lower the score to match (🧠). They are ideas, not promises.'],
     ['#board', null, 'board'],
     ['#tabs', 'Your trade history, a 15-minute up/down tracker, the full practice-run results, and an activity log.'],
     ['#acct', null, 'acct'],

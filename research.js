@@ -3,8 +3,8 @@
 // a buy level, a stop, a goal and the reasons. It only reads public Yahoo data. It never places an order.
 //
 // Run from the app (Ideas inbox → Run research), or by hand / on a schedule:
-//   node research.js --out ideas.json [--targets my-targets.json]
-const fs = require('fs'), path = require('path');
+//   node research.js --out ideas.json [--targets my-targets.json] [--memory memory.json]
+const fs = require('fs'), path = require('path'), memory = require('./memory.js');
 
 const DEFAULT_TARGETS = JSON.parse(fs.readFileSync(path.join(__dirname, 'targets.json'), 'utf8'));
 const SYM = /^[A-Z][A-Z0-9.-]{0,9}$/;
@@ -21,7 +21,9 @@ const NODE_INFO = {
   setups: 'Look for the setups you asked for',
   news: 'Read recent headlines for each candidate',
   plan: 'Work out a buy level, stop and goal',
+  recall: 'Look up how ideas like these did before',
   rank: 'Score, sort and keep the best',
+  remember: 'Write today\'s ideas into memory',
   brief: 'Compare the news with each chart',
 };
 
@@ -52,12 +54,19 @@ function cleanTargets(t = {}) {
 // ---------- data ----------
 const UA = { 'User-Agent': 'Mozilla/5.0 (Macintosh) TraderWorkstation/1.0' };
 async function daily(sym) {
-  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1y`, { headers: { ...UA, Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=2y`, { headers: { ...UA, Accept: 'application/json' }, signal: AbortSignal.timeout(12000) });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const res = (await r.json()).chart?.result?.[0], q = res?.indicators?.quote?.[0]; if (!res?.timestamp || !q) throw new Error('no data');
-  const out = []; res.timestamp.forEach((t, i) => { if (q.close[i] != null && q.high[i] != null) out.push({ t, o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i], v: q.volume[i] || 0 }); });
+  const out = []; res.timestamp.forEach((t, i) => { if (q.close[i] != null && q.high[i] != null) out.push({ t, d: memory.nyDay(t), o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i], v: q.volume[i] || 0 }); });
   if (out.length < 60) throw new Error('not enough history');
   return { bars: out, name: res.meta?.shortName || res.meta?.longName || sym };
+}
+async function five(sym) {                                                      // 5-minute bars for the last month: used to check what really happened to a remembered idea
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=5m&range=1mo`, { headers: { ...UA, Accept: 'application/json' }, signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const res = (await r.json()).chart?.result?.[0], q = res?.indicators?.quote?.[0]; if (!res?.timestamp || !q) throw new Error('no data');
+  const out = []; res.timestamp.forEach((t, i) => { if (q.close[i] != null && q.high[i] != null && q.open[i] != null) out.push({ t, d: memory.nyDay(t), o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i] }); });
+  return out;
 }
 const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 const strip = t => t.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]+>/g, ' ').replace(/&(#\d+|\w+);/g, (m, e) => e[0] === '#' ? String.fromCodePoint(+e.slice(1)) : ENT[e] ?? m).replace(/\s+/g, ' ').trim();
@@ -127,6 +136,57 @@ const chartRead = s => { if (!s || !s.sma50) return null; const up = s.price > s
   return { trend: up ? 'up' : down ? 'down' : 'mixed', rsi: Math.round(s.rsi), ret20: r2(s.ret20 * 100), price: r2(s.price), above20: s.sma20 ? s.price > s.sma20 : null,
     text: `${up ? 'rising' : down ? 'falling' : 'sideways'}${s.rsi > 70 ? ', ran up fast' : s.rsi < 30 ? ', dropped fast' : ''}, ${s.ret20 >= 0 ? '+' : ''}${(s.ret20 * 100).toFixed(0)}% this month` }; };
 
+// ---------- shared by today's run and the replay of the past ----------
+function measure(sym, name, b) {                                               // everything is "as of the last bar given"
+  const c = b.map(x => x.c), L = c.length - 1, last = b[L], a = atr(b);
+  const prior20 = Math.max(...b.slice(L - 20, L).map(x => x.h)), av20 = b.slice(L - 20, L).reduce((t, x) => t + x.v, 0) / 20;
+  const rets = c.slice(-21).slice(1).map((x, i) => x / c[c.length - 21 + i] - 1), m = rets.reduce((t, x) => t + x, 0) / rets.length;
+  return { sym, name, date: new Date(last.t * 1000).toISOString().slice(0, 10), price: last.c, open: last.o, high: last.h, low: last.l, prevClose: c[L - 1], prevHigh: b[L - 1].h,
+    sma20: sma(c, 20), sma50: sma(c, 50), sma200: sma(c, 200), rsi: rsi(c), rsiPrev: rsi(c.slice(0, -1)), atr: a, prior20,
+    ret20: c[L] / c[L - 20] - 1, ret60: c[L] / c[L - 60] - 1, relVol: av20 ? last.v / av20 : null, dollarVolM: av20 * last.c / 1e6,
+    vol20: Math.sqrt(rets.reduce((t, x) => t + (x - m) ** 2, 0) / (rets.length - 1) * 252), hi52: Math.max(...b.slice(-252).map(x => x.h)),
+    touched20: b.slice(-4).some((x, i, arr) => { const s = sma(c, 20, L - (arr.length - 1 - i)); return s && x.l <= s * 1.01; }) };
+}
+function detect(s, spy, T) {                                                    // which of the wanted setups this chart shows, best first
+  const want = new Set(T.setups), up = s.price > s.sma50 && (s.sma200 == null || s.sma50 > s.sma200), found = [];
+  if (want.has('breakout20') && s.price > s.prior20) found.push(['breakout20', 62, `closed at a new 20-day high (above $${r2(s.prior20)})`]);
+  if (want.has('pullback') && up && s.touched20 && s.price > s.sma20 && s.price > s.open && s.price < s.sma20 * 1.04) found.push(['pullback', 60, `uptrend that dipped to its 20-day average ($${r2(s.sma20)}) and turned back up`]);
+  if (want.has('leader') && up && s.ret20 > .08 && s.price > s.sma20 && spy && s.ret60 > spy.ret60) found.push(['leader', 56, `up ${(s.ret20 * 100).toFixed(0)}% in a month and beating the market`]);
+  if (want.has('bounce') && Math.min(s.rsi, s.rsiPrev) < 35 && s.price > s.prevClose && s.price > s.open && (s.sma200 == null || s.price > s.sma200 * .9)) found.push(['bounce', 52, `dropped hard (speed meter ${Math.min(s.rsi, s.rsiPrev).toFixed(0)}) and closed up today`]);
+  return found.sort((a, b) => b[1] - a[1]);
+}
+function planOf(s, T) {
+  const trigger = r2(s.high + 0.01), stop = Math.floor((trigger - T.stop_atr * s.atr) * 100) / 100, risk = r2(trigger - stop);   // buy only if it trades back above that day's high
+  return { trigger, stop, risk, target: r2(trigger + T.target_r * risk), R: T.target_r };
+}
+function chartScore(c, spy) {                                                   // the part of the score that comes from the chart alone (no headlines)
+  const s = c.s; let sc = c.base;
+  if (s.price > s.sma50) { sc += 6; c.reasons.push('above its 50-day average'); } else c.cautions.push('below its 50-day average');
+  if (s.sma200 != null) { if (s.sma50 > s.sma200) { sc += 6; c.reasons.push('long-term trend is up'); } else { sc -= 4; c.cautions.push('long-term trend is down'); } }
+  if (spy && c.sym !== 'SPY') { const rs = s.ret60 - spy.ret60; if (rs > 0) { sc += Math.min(10, rs * 60); c.reasons.push(`beat the market by ${(rs * 100).toFixed(0)} points over 3 months`); } else sc -= Math.min(6, -rs * 40); }
+  if (s.relVol != null) { if (s.relVol > 1.3) { sc += Math.min(8, (s.relVol - 1) * 8); c.reasons.push(`${s.relVol.toFixed(1)}× normal volume today`); } else if (s.relVol < .7) { sc -= 4; c.cautions.push('light volume today'); } }
+  if (s.rsi > 75) { sc -= 8; c.cautions.push(`ran up fast (speed meter ${s.rsi.toFixed(0)}): may pause`); }
+  if (s.sma20 && (s.price - s.sma20) / s.atr > 3) { sc -= 8; c.cautions.push('stretched far above its 20-day average'); }
+  if (spy && spy.price < spy.sma50) { sc -= 6; c.cautions.push('the overall market is below its 50-day average'); }
+  if (c.also.length) { sc += 3; c.reasons.push(`also fits: ${c.also.join(', ')}`); }
+  return sc;
+}
+const pts = sc => Math.max(0, Math.min(100, Math.round(sc)));
+// Rerun the same rules on every day of the past year and see what each idea would have done. Costs no extra downloads: it uses the daily bars already fetched.
+function replay(ctx) {
+  const T = ctx.targets, sb = ctx.bars.SPY, out = []; if (!sb) return out;
+  const ix = new Map(sb.map((b, i) => [b.d, i])), memo = new Map();
+  const spyAt = d => { if (!memo.has(d)) { const i = ix.get(d); memo.set(d, i >= 200 ? measure('SPY', 'SPY', sb.slice(0, i + 1)) : null); } return memo.get(d); };
+  for (const sym of ctx.symbols) { const b = ctx.bars[sym]; if (!b || b.length < 230) continue; const L = b.length - 1, cool = {};
+    for (let i = Math.max(200, L - 252); i < L; i++) { const s = measure(sym, sym, b.slice(0, i + 1)); if (!s.atr || !s.sma50 || s.price < T.min_price || s.dollarVolM < T.min_dollar_volume_m) continue;
+      const spy = spyAt(b[i].d), found = detect(s, spy, T); if (!found.length) continue;
+      const setup = found[0][0]; if (cool[setup] > i) continue; cool[setup] = i + 3;                       // the same setup on back-to-back days is one idea, not three
+      const c = { sym, s, base: found[0][1], reasons: [], cautions: [], also: found.slice(1).map(f => f[0]) }, p = planOf(s, T); if (!(p.risk > 0 && p.stop > 0)) continue;
+      const f = memory.follow(p, b.slice(i + 1)); if (!f) continue;
+      out.push({ sym, setup, asOf: b[i].d, score: pts(chartScore(c, spy)), up: !!(spy && spy.price > spy.sma50), src: 'replay', entered: f.entered, day: f.day || null, swing: f.swing || null }); } }
+  return out;
+}
+
 // ---------- nodes ----------
 const NODES = {
   async universe(ctx) {
@@ -151,30 +211,18 @@ const NODES = {
     return `${use.length} headlines from ${ok.length} sources, ${mentions.length} stocks named${added.length ? `, added ${added.join(' ')}` : ''}`;
   },
   async quant(ctx) {
-    const all = [...new Set(['SPY', 'QQQ', ...ctx.symbols])], got = await pool(all, 6, daily); ctx.stats = {}; ctx.skipped = [];
-    const calc = (sym, d) => { const b = d.bars, c = b.map(x => x.c), L = c.length - 1, last = b[L], a = atr(b);
-      const prior20 = Math.max(...b.slice(L - 20, L).map(x => x.h)), av20 = b.slice(L - 20, L).reduce((t, x) => t + x.v, 0) / 20;
-      const rets = c.slice(-21).slice(1).map((x, i) => x / c[c.length - 21 + i] - 1), m = rets.reduce((t, x) => t + x, 0) / rets.length;
-      return { sym, name: d.name, date: new Date(last.t * 1000).toISOString().slice(0, 10), price: last.c, open: last.o, high: last.h, low: last.l, prevClose: c[L - 1], prevHigh: b[L - 1].h,
-        sma20: sma(c, 20), sma50: sma(c, 50), sma200: sma(c, 200), rsi: rsi(c), rsiPrev: rsi(c.slice(0, -1)), atr: a, prior20,
-        ret20: c[L] / c[L - 20] - 1, ret60: c[L] / c[L - 60] - 1, relVol: av20 ? last.v / av20 : null, dollarVolM: av20 * last.c / 1e6,
-        vol20: Math.sqrt(rets.reduce((t, x) => t + (x - m) ** 2, 0) / (rets.length - 1) * 252), hi52: Math.max(...b.map(x => x.h)),
-        touched20: b.slice(-4).some((x, i, arr) => { const s = sma(c, 20, L - (arr.length - 1 - i)); return s && x.l <= s * 1.01; }) }; };
-    all.forEach((s, i) => { if (got[i]?.error) ctx.skipped.push(`${s}: ${got[i].error}`); else ctx.stats[s] = calc(s, got[i]); });
+    const all = [...new Set(['SPY', 'QQQ', ...ctx.symbols])], got = await pool(all, 6, daily); ctx.stats = {}; ctx.bars = {}; ctx.skipped = [];
+    all.forEach((s, i) => { if (got[i]?.error) ctx.skipped.push(`${s}: ${got[i].error}`); else { ctx.bars[s] = got[i].bars; ctx.stats[s] = measure(s, got[i].name, got[i].bars); } });
     ctx.spy = ctx.stats.SPY || null;
     return `${Object.keys(ctx.stats).length} measured${ctx.skipped.length ? `, ${ctx.skipped.length} skipped` : ''}`;
   },
   async setups(ctx) {
-    const T = ctx.targets, want = new Set(T.setups); ctx.cands = [];
+    const T = ctx.targets; ctx.cands = [];
     for (const sym of ctx.symbols) {
       const s = ctx.stats[sym]; if (!s || !s.atr || !s.sma50) continue;
       if (s.price < T.min_price || s.dollarVolM < T.min_dollar_volume_m) continue;
-      const up = s.price > s.sma50 && (s.sma200 == null || s.sma50 > s.sma200), found = [];
-      if (want.has('breakout20') && s.price > s.prior20) found.push(['breakout20', 62, `closed at a new 20-day high (above $${r2(s.prior20)})`]);
-      if (want.has('pullback') && up && s.touched20 && s.price > s.sma20 && s.price > s.open && s.price < s.sma20 * 1.04) found.push(['pullback', 60, `uptrend that dipped to its 20-day average ($${r2(s.sma20)}) and turned back up`]);
-      if (want.has('leader') && up && s.ret20 > .08 && s.price > s.sma20 && ctx.spy && s.ret60 > ctx.spy.ret60) found.push(['leader', 56, `up ${(s.ret20 * 100).toFixed(0)}% in a month and beating the market`]);
-      if (want.has('bounce') && Math.min(s.rsi, s.rsiPrev) < 35 && s.price > s.prevClose && s.price > s.open && (s.sma200 == null || s.price > s.sma200 * .9)) found.push(['bounce', 52, `dropped hard (speed meter ${Math.min(s.rsi, s.rsiPrev).toFixed(0)}) and closed up today`]);
-      if (found.length) { found.sort((a, b) => b[1] - a[1]); ctx.cands.push({ sym, s, setup: found[0][0], base: found[0][1], reasons: [found[0][2]], also: found.slice(1).map(f => SETUPS[f[0]]) }); }
+      const found = detect(s, ctx.spy, T);
+      if (found.length) ctx.cands.push({ sym, s, setup: found[0][0], base: found[0][1], reasons: [found[0][2]], also: found.slice(1).map(f => SETUPS[f[0]]) });
     }
     return `${ctx.cands.length} candidates`;
   },
@@ -187,38 +235,43 @@ const NODES = {
     return `${n} headlines`;
   },
   async plan(ctx) {
-    const T = ctx.targets;
-    for (const c of ctx.cands) { const s = c.s;
-      c.trigger = r2(s.high + 0.01);                                   // buy only if it trades back above today's high
-      c.stop = Math.floor((c.trigger - T.stop_atr * s.atr) * 100) / 100;
-      c.risk = r2(c.trigger - c.stop); c.target = r2(c.trigger + T.target_r * c.risk); c.R = T.target_r; }
+    for (const c of ctx.cands) Object.assign(c, planOf(c.s, ctx.targets));
     ctx.cands = ctx.cands.filter(c => c.risk > 0 && c.stop > 0);
     return `${ctx.cands.length} plans`;
   },
+  async recall(ctx) {                                                            // memory: replay the past year, check what happened to the ideas given before, and draw the lessons
+    const past = replay(ctx); ctx.mem = ctx.memoryFile ? memory.load(ctx.memoryFile) : { v: 1, recs: [] };
+    const today = memory.nyDay(Date.now() / 1000), checked = await memory.settle(ctx.mem, five, async sym => ctx.bars[sym] || (await daily(sym)).bars, today);
+    if (ctx.memoryFile && checked) memory.save(ctx.memoryFile, ctx.mem);
+    ctx.past = past; ctx.recs = [...past, ...ctx.mem.recs]; ctx.lessons = memory.lessons(ctx.recs);
+    const a = ctx.lessons.all, real = ctx.mem.recs.filter(r => r.entered != null).length;
+    return a && a.n ? `${past.length} replayed + ${real} real ideas: made money ${a.wins} of ${a.n} times` : 'no record yet';
+  },
   async rank(ctx) {
-    const T = ctx.targets, spy = ctx.spy;
-    for (const c of ctx.cands) { const s = c.s; let sc = c.base; c.cautions = [];
-      if (s.price > s.sma50) { sc += 6; c.reasons.push('above its 50-day average'); } else c.cautions.push('below its 50-day average');
-      if (s.sma200 != null) { if (s.sma50 > s.sma200) { sc += 6; c.reasons.push('long-term trend is up'); } else { sc -= 4; c.cautions.push('long-term trend is down'); } }
-      if (spy && c.sym !== 'SPY') { const rs = s.ret60 - spy.ret60; if (rs > 0) { sc += Math.min(10, rs * 60); c.reasons.push(`beat the market by ${(rs * 100).toFixed(0)} points over 3 months`); } else sc -= Math.min(6, -rs * 40); }
-      if (s.relVol != null) { if (s.relVol > 1.3) { sc += Math.min(8, (s.relVol - 1) * 8); c.reasons.push(`${s.relVol.toFixed(1)}× normal volume today`); } else if (s.relVol < .7) { sc -= 4; c.cautions.push('light volume today'); } }
-      if (s.rsi > 75) { sc -= 8; c.cautions.push(`ran up fast (speed meter ${s.rsi.toFixed(0)}): may pause`); }
-      if (s.sma20 && (s.price - s.sma20) / s.atr > 3) { sc -= 8; c.cautions.push('stretched far above its 20-day average'); }
-      if (spy && spy.price < spy.sma50) { sc -= 6; c.cautions.push('the overall market is below its 50-day average'); }
+    const T = ctx.targets, spy = ctx.spy, up = !!(spy && spy.price > spy.sma50);
+    for (const c of ctx.cands) { c.cautions = []; const also = c.also; c.also = []; let sc = chartScore(c, spy); c.also = also;
       const pos = c.headlines.filter(h => h.tone === 'pos').length, neg = c.headlines.filter(h => h.tone === 'neg').length;
       if (pos > neg) { sc += 4; c.reasons.push('recent headlines lean positive'); } else if (neg > pos) { sc -= 8; c.cautions.push('recent headlines lean negative'); }
       if (c.avoid.length) { sc -= 25; c.cautions.push(`headline mentions: ${c.avoid.join(', ')}`); }
       const inNews = ctx.brief?.mentions.find(m => m.sym === c.sym);
       if (inNews) { sc += inNews.pos > inNews.neg ? 4 : inNews.neg > inNews.pos ? -4 : 1; c.reasons.push(`named in ${inNews.count} market headline${inNews.count === 1 ? '' : 's'} this morning`); }
       if (c.also.length) { sc += 3; c.reasons.push(`also fits: ${c.also.join(', ')}`); }
-      c.score = Math.max(0, Math.min(100, Math.round(sc))); }
+      c.before = pts(sc); const m = memory.adjust(ctx.lessons, { setup: c.setup, sym: c.sym, up }, SETUPS); c.mem = { delta: m.delta, before: c.before, notes: m.notes.map(n => n.text) };   // what the record says about ideas like this one
+      for (const n of m.notes) if (n.d) (n.d < 0 ? c.cautions : c.reasons).push(n.text);
+      c.score = pts(sc + m.delta); }
     const all = ctx.cands.length;
-    ctx.ideas = ctx.cands.filter(c => c.score >= T.min_score).sort((a, b) => b.score - a.score).slice(0, T.max_ideas).map(c => ({
+    ctx.ideas = ctx.cands.filter(c => c.score >= T.min_score).sort((a, b) => b.score - a.score).slice(0, T.max_ideas).map(c => (c.kept = true, {
       id: `${c.sym}-${c.setup}-${c.s.date}`, sym: c.sym, name: c.s.name, setup: c.setup, setupName: SETUPS[c.setup], score: c.score, asOf: c.s.date,
       price: r2(c.s.price), trigger: c.trigger, stop: c.stop, target: c.target, R: c.R, risk: c.risk, riskPct: r2(c.risk / c.trigger * 100),
-      reasons: c.reasons, cautions: c.cautions, headlines: c.headlines,
+      reasons: c.reasons, cautions: c.cautions, headlines: c.headlines, memory: c.mem,
       stats: { rsi: Math.round(c.s.rsi), ret20: r2(c.s.ret20 * 100), relVol: c.s.relVol && r2(c.s.relVol), vol20: Math.round(c.s.vol20 * 100), atr: r2(c.s.atr) } }));
     return `${ctx.ideas.length} of ${all} kept (score ≥ ${T.min_score})`;
+  },
+  async remember(ctx) {
+    const n = ctx.memoryFile ? memory.remember(ctx.mem, ctx.cands, Date.now(), ctx.spy && ctx.spy.price > ctx.spy.sma50) : 0;
+    if (n) memory.save(ctx.memoryFile, ctx.mem);
+    ctx.memory = memory.summary(ctx.lessons, [...ctx.past, ...ctx.mem.recs], SETUPS);
+    return ctx.memoryFile ? `${n} new idea${n === 1 ? '' : 's'} written down (${ctx.mem.recs.length} in memory)` : 'memory is off for this run';
   },
   async brief(ctx) {
     const B = ctx.brief; if (!B) return 'skipped';
@@ -234,22 +287,22 @@ const NODES = {
     return `${B.mentions.filter(m => m.chart).length} news stocks checked against their charts`;
   },
 };
-const ORDER = ['universe', 'morning', 'quant', 'setups', 'news', 'plan', 'rank', 'brief'];
+const ORDER = ['universe', 'morning', 'quant', 'setups', 'news', 'plan', 'recall', 'rank', 'remember', 'brief'];
 
 async function run(targets, opts = {}) {
-  const ctx = { targets: cleanTargets(targets), watch: opts.watch || [], ideas: [] }, trace = [], t0 = Date.now();
+  const ctx = { targets: cleanTargets(targets), watch: opts.watch || [], ideas: [], memoryFile: opts.memoryFile || null }, trace = [], t0 = Date.now();
   for (const id of ORDER) { const t = Date.now(); let note, ok = true;
     try { note = await NODES[id](ctx); } catch (e) { ok = false; note = e.message; }
     trace.push({ id, what: NODE_INFO[id], ok, note, ms: Date.now() - t }); if (!ok) break; }
-  return { at: Date.now(), ms: Date.now() - t0, source: opts.source || 'this Mac', ideas: ctx.ideas || [], brief: ctx.brief || null, trace, skipped: ctx.skipped || [], market: ctx.spy ? { spyAbove50: ctx.spy.price > ctx.spy.sma50, asOf: ctx.spy.date } : null,
+  return { at: Date.now(), ms: Date.now() - t0, source: opts.source || 'this Mac', ideas: ctx.ideas || [], brief: ctx.brief || null, memory: ctx.memory || null, trace, skipped: ctx.skipped || [], market: ctx.spy ? { spyAbove50: ctx.spy.price > ctx.spy.sma50, asOf: ctx.spy.date } : null,
     note: 'Ideas are research leads from past prices and headlines. They are not predictions or advice, and nothing is ordered automatically.' };
 }
-module.exports = { run, cleanTargets, DEFAULT_TARGETS, SETUPS, NODE_INFO };
+module.exports = { run, cleanTargets, DEFAULT_TARGETS, SETUPS, NODE_INFO, _test: { daily, five, measure, detect, planOf, replay } };
 
 if (require.main === module) {
   const arg = k => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : null; };
-  const tf = arg('--targets'), out = arg('--out');
-  run(tf ? JSON.parse(fs.readFileSync(tf, 'utf8')) : DEFAULT_TARGETS, { source: process.env.GITHUB_ACTIONS ? 'GitHub' : 'command line' }).then(r => {
+  const tf = arg('--targets'), out = arg('--out'), mf = arg('--memory');
+  run(tf ? JSON.parse(fs.readFileSync(tf, 'utf8')) : DEFAULT_TARGETS, { source: process.env.GITHUB_ACTIONS ? 'GitHub' : 'command line', memoryFile: mf }).then(r => {
     for (const s of r.trace) console.log(`${s.ok ? '✓' : '✗'} ${s.id.padEnd(9)} ${s.note} (${s.ms} ms)`);
     for (const i of r.ideas) console.log(`  ${String(i.score).padStart(3)}  ${i.sym.padEnd(6)} ${i.setupName.padEnd(22)} buy above ${i.trigger}  stop ${i.stop}  goal ${i.target}`);
     if (out) { fs.writeFileSync(out, JSON.stringify(r, null, 1)); console.log('wrote ' + out); }

@@ -24,12 +24,21 @@
         <td class="${m.news === 'good' ? 'up' : m.news === 'bad' ? 'dn' : 'dim'}">${m.news} news</td><td>${m.chart ? `<span class="${m.chart.trend === 'up' ? 'up' : m.chart.trend === 'down' ? 'dn' : 'dim'}">${m.chart.trend === 'up' ? '▲' : m.chart.trend === 'down' ? '▼' : '•'}</span> ${esc(m.chart.text)}` : '—'}</td>
         <td class="${m.agree === 'agree' ? 'up' : m.agree === 'conflict' ? 'am' : 'dim'}">${esc(m.read)}${m.idea ? ' · <b>idea below</b>' : ''}</td></tr>`).join('')}</tbody></table>` : ''}
       <div class="lbl" style="margin:8px 0 2px">Top headlines</div><div class="hl">${B.headlines.map(h => `<a href="${esc(h.link)}" target="_blank" rel="noopener"><span class="${h.tone === 'pos' ? 'up' : h.tone === 'neg' ? 'dn' : 'dim'}">●</span> ${esc(h.title)} <span class="dim">· ${esc(h.src)}</span></a>`).join('')}</div></details>`;
+    const M = r?.memory, pc = g => g.n ? Math.round(g.wins / g.n * 100) + '%' : '—', sg = v => v == null ? '—' : `<span class="${v > 0 ? 'up' : v < 0 ? 'dn' : 'dim'}">${v > 0 ? '+' : ''}${v.toFixed(2)}</span>`;
+    const mrow = (g, sub) => `<tr${sub ? ' class="dim"' : ''}><td>${sub ? '&nbsp;&nbsp;' : ''}${esc(g.name)}${g.n && g.n < 20 ? ' <span class="am" title="Too few trades to trust yet">few</span>' : ''}</td><td>${g.seen}</td><td>${g.n}</td><td>${g.n ? `${g.wins} (${pc(g)})` : '—'}</td><td>${g.goal} / ${g.stop}</td><td>${g.n ? sg(g.avg) : '—'}</td><td>${sg(g.swing)}</td></tr>`;
+    $('#idMemory').innerHTML = !M ? '' : `<details class="brief mem" ${LS.get('mem.open', false) ? 'open' : ''}><summary style="cursor:pointer;list-style:none"><span class="lbl" style="color:#9cc2ff">🧠 Memory · ${M.replayed} past ideas replayed, ${M.liveDone} of ${M.live} real ideas checked</span>
+        <div class="bl">${M.all.n ? `Ideas like these made money ${M.all.wins} of ${M.all.n} times when sold the same day (${pc(M.all)}), on average ${M.all.avg > 0 ? '+' : ''}${M.all.avg.toFixed(2)}× the risk. Each new idea's score is nudged by this record.` : 'No record yet. It builds as research runs.'}</div></summary>
+      <table style="margin-top:6px"><thead><tr><th>What</th><th title="How many times the setup showed up">Seen</th><th title="How many crossed their buy level the next day">Bought</th><th>Made money</th><th title="Hit the goal / hit the stop, the same day">Goal / stop</th><th title="Average result when sold the same day, in multiples of the risk">Same day</th><th title="Average result if held up to 10 trading days">Held 10 days</th></tr></thead>
+        <tbody>${M.setups.map(s => mrow(s) + (s.up.n ? mrow(s.up, 1) : '') + (s.dn.n ? mrow(s.dn, 1) : '')).join('')}${M.bands.map(b => mrow(b)).join('')}</tbody></table>
+      ${M.recent.length ? `<div class="lbl" style="margin:8px 0 2px">What happened to the last real ideas</div><table><tbody>${M.recent.map(x => `<tr class="click" data-sym="${esc(x.sym)}"><td><b>${esc(x.sym)}</b> <span class="dim">${esc(x.setup)} · ${esc(x.asOf)} · score ${x.score}</span></td>
+        <td colspan="6">${!x.entered ? `<span class="dim">${x.ran ? 'jumped past the buy level, not chased' : 'never reached the buy level'}</span>` : `${x.day.how === 'goal' ? 'hit the goal' : x.day.how === 'stop' ? 'hit the stop' : 'sold at the close'} ${sg(x.day.R)} · held: ${x.swing ? sg(x.swing.R) : '<span class="dim">still running</span>'}`}</td></tr>`).join('')}</tbody></table>` : ''}
+      <div class="dim" style="font-size:10.5px;margin-top:6px;line-height:1.45">Results are in multiples of the risk: +1.00 = made as much as was risked, −1.00 = the stop was hit. ${esc(M.note)}</div></details>`;
     const list = ideas();
     $('#ideas').innerHTML = !r ? '<div class="dim" style="padding:6px 0">No research yet. Set your targets, then press <b>Run research</b>.</div>'
       : !list.length ? `<div class="dim" style="padding:6px 0">No ideas passed your targets this run${r.ideas.length ? ' (the rest were dismissed)' : ''}. That is a normal result: most days most stocks have no clean setup.</div>`
       : list.map(i => `<details class="idea" data-id="${esc(i.id)}"><summary>
           <span class="sc ${i.score >= 70 ? 'up' : i.score >= 60 ? 'am' : ''}">${i.score}</span><b>${esc(i.sym)}</b>
-          <span><span>${esc(i.setupName)}</span><br><span class="lv">buy above <b>${px(i.trigger)}</b> · stop <b class="dn">${px(i.stop)}</b> · goal <b class="up">${px(i.target)}</b> · risk ${i.riskPct}%</span></span>
+          <span><span>${esc(i.setupName)}</span><br><span class="lv">buy above <b>${px(i.trigger)}</b> · stop <b class="dn">${px(i.stop)}</b> · goal <b class="up">${px(i.target)}</b> · risk ${i.riskPct}%${i.memory?.delta ? ` · <span class="${i.memory.delta > 0 ? 'up' : 'am'}" title="${esc(i.memory.notes.join(' · '))}">🧠 ${i.memory.delta > 0 ? '+' : ''}${i.memory.delta}</span>` : ''}</span></span>
           <span class="toolbar"><button data-load="${esc(i.id)}" class="pri">Load into plan</button><button data-dis="${esc(i.id)}" title="Dismiss">✕</button></span></summary>
           <div class="dim" style="font-size:10.5px;margin-top:6px">${esc(i.name)} · closed ${px(i.price)} on ${esc(i.asOf)} · speed meter ${i.stats.rsi} · 1-month ${i.stats.ret20 >= 0 ? '+' : ''}${i.stats.ret20}% · volume ${i.stats.relVol ?? '—'}× normal</div>
           <ul>${i.reasons.map(x => `<li><span class="up">+</span> ${esc(x)}</li>`).join('')}${i.cautions.map(x => `<li><span class="am">!</span> ${esc(x)}</li>`).join('')}</ul>
@@ -153,6 +162,8 @@
     $('#autoBtn').onclick = toggleAuto;
     $('#idBrief').onclick = ev => { const t = ev.target.closest('[data-sym]'); if (t && !ev.target.closest('a')) loadSymbol(t.dataset.sym); };
     $('#idBrief').addEventListener('toggle', ev => LS.set('brief.open', ev.target.open), true);
+    $('#idMemory').addEventListener('toggle', ev => LS.set('mem.open', ev.target.open), true);
+    $('#idMemory').onclick = ev => { const t = ev.target.closest('[data-sym]'); if (t) loadSymbol(t.dataset.sym); };
     load().then(() => { const id = new URLSearchParams(location.search).get('idea'); if (id) loadIdea(id); return morningRun(); });
     const beat = () => LS.set('auto.status', { on: A.auto, state: A.state, t: Date.now() }); beat();
     setInterval(() => { if (A.auto) tick(); beat(); }, 20000);

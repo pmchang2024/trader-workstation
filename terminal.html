@@ -33,6 +33,7 @@ a{color:inherit;text-decoration:none}
 table{width:100%;border-collapse:collapse}
 td{padding:1px 4px 1px 0;white-space:nowrap;vertical-align:top}
 td.r{text-align:right}
+#mem th{font-weight:400;color:var(--dim);text-align:right;font-size:10px;padding-right:4px}#mem th:first-child{text-align:left}
 #mk td.d,#wl td.d{max-width:0;width:100%;overflow:hidden;text-overflow:ellipsis}
 tr.c{cursor:pointer}tr.c:hover td{background:#141006}tr.sel td{background:#1d1707}
 .sec-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -82,7 +83,7 @@ tr.c{cursor:pointer}tr.c:hover td{background:#141006}tr.sel td{background:#1d170
   <div class="p"><h2><span id="secT" style="color:#fff;font-weight:600">SECURITY</span><span id="secAge"></span></h2><div class="body">
     <div class="sec-h"><b id="sSym">—</b><span class="px" id="sPx">—</span><span id="sChg"></span><span class="d" id="sName"></span></div>
     <div id="chart"></div><div class="kv" id="sKv"></div><div class="read" id="sRead"></div><div class="read" id="sRel" style="margin-top:4px"></div></div></div>
-  <div class="p"><h2>IDEAS FROM THE RESEARCH AGENTS <span id="idAge"></span></h2><div class="body"><table class="wrap" id="ideas"></table><div class="d" id="idNote" style="margin-top:4px;white-space:normal"></div></div></div>
+  <div class="p"><h2>IDEAS FROM THE RESEARCH AGENTS <span id="idAge"></span></h2><div class="body"><table class="wrap" id="ideas"></table><div class="d" id="idNote" style="margin-top:4px;white-space:normal"></div><div class="sub">MEMORY · WHAT WORKED BEFORE</div><table id="mem"></table><div class="d" id="memNote" style="white-space:normal"></div></div></div>
   <div class="p"><h2>MORNING BRIEF <span id="brAge"></span></h2><div class="body"><div class="read" id="brLine" style="margin:0 0 4px"></div><table class="wrap" id="brief"></table></div></div>
   <div class="p"><h2><span id="nwT" style="color:#fff;font-weight:600">NEWS WIRE</span><span id="nwAge"></span></h2><div class="body"><table class="wrap nw" id="news"></table></div></div>
   <div class="p"><h2>POSITIONS &amp; AUTOMATION <span id="acAge"></span></h2><div class="body"><table id="acct"></table><div class="sub">OPEN POSITIONS</div><table id="pos"></table><div class="sub">AUTOMATION</div><table class="wrap" id="auto"></table></div></div>

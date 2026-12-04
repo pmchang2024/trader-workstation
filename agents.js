@@ -5,7 +5,7 @@ const research = require('./research.js');
 const DIR = process.env.TWS_DATA_DIR || (process.platform === 'darwin'
   ? path.join(os.homedir(), 'Library', 'Application Support', 'Trader Workstation')
   : path.join(os.homedir(), '.trader-workstation'));
-const IDEAS = path.join(DIR, 'ideas.json'), TARGETS = path.join(DIR, 'targets.json');
+const IDEAS = path.join(DIR, 'ideas.json'), TARGETS = path.join(DIR, 'targets.json'), MEMORY = path.join(DIR, 'memory.json');
 const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return d; } };
 const writeJSON = (f, o) => { fs.mkdirSync(DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(f, JSON.stringify(o, null, 1)); };
 const targets = () => research.cleanTargets(readJSON(TARGETS, research.DEFAULT_TARGETS));
@@ -43,7 +43,7 @@ async function handle(req, res, u, port) {
     }
     if (route === 'run' && req.method === 'POST') {
       const b = await readBody(req), watch = Array.isArray(b.watch) ? b.watch.slice(0, 40).map(String) : [];
-      if (!running) running = research.run(targets(), { watch }).then(r => { writeJSON(IDEAS, r); return r; }).finally(() => { running = null; });
+      if (!running) running = (fs.mkdirSync(DIR, { recursive: true, mode: 0o700 }), research.run(targets(), { watch, memoryFile: MEMORY })).then(r => { writeJSON(IDEAS, r); return r; }).finally(() => { running = null; });
       return send(res, 200, { result: await running }), true;
     }
     if (route === 'targets' && req.method === 'POST') { const T = research.cleanTargets(await readBody(req)); writeJSON(TARGETS, T); return send(res, 200, { targets: T }), true; }
