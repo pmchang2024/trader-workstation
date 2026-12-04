@@ -1,7 +1,8 @@
 // Alpaca broker bridge for Trader Workstation (official Alpaca Trading API v2).
 // Keys live only in a 0600 file on this Mac and are never sent back to the page.
 // Every route needs the X-TWS header and a localhost Host/Origin, so other websites can't call it.
-const fs = require('fs'), path = require('path'), os = require('os');
+const fs = require('fs'), path = require('path'), os = require('os'), ledger = require('./ledger.js');
+let book = {};
 
 const BASE = {
   paper: process.env.ALPACA_BASE_PAPER || 'https://paper-api.alpaca.markets',
@@ -111,6 +112,10 @@ async function handle(req, res, u, port) {
     if (!c) return send(res, 400, { error: 'No broker connected.' }), true;
 
     if (route === 'positions') return send(res, 200, await positionsOf(c)), true;
+    if (route === 'book') {                                                     // the trade book: every fill matched into trades with a gain or loss (read-only, see ledger.js)
+      if (!book.data || book.key !== c.key || Date.now() - book.at > 4000) book = { key: c.key, at: Date.now(), data: await ledger.read(c, alpaca) };
+      return send(res, 200, book.data), true;
+    }
     if (route === 'orders') {
       const since = new Date(Date.now() - 3 * 864e5).toISOString();
       const o = await alpaca(c, 'GET', `/v2/orders?status=all&limit=60&nested=true&direction=desc&after=${encodeURIComponent(since)}`);

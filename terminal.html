@@ -114,7 +114,7 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
 <div class="cmdrow">
   <input id="cmd" placeholder="Type a ticker and press Enter (e.g. AAPL) · HELP for commands" autocomplete="off" spellcheck="false" autofocus>
   <button class="k go" data-cmd="RUN" id="kRun">▶ RUN THE AGENTS</button><button class="k" data-cmd="AUTO" id="kAuto">○ AUTOPILOT: OFF</button>
-  <a class="k" id="kWs" href="/">PLAN A TRADE</a><a class="k" id="kQ" href="/quant">QUANT LAB</a><a class="k" href="/pulse">MARKET PULSE</a><button class="k" data-cmd="HELP">HELP</button>
+  <a class="k" id="kWs" href="/">PLAN A TRADE</a><a class="k" id="kQ" href="/quant">QUANT LAB</a><a class="k" href="/pulse">MARKET PULSE</a><a class="k" id="kBook" href="/book" data-tip="The Trade Book: every trade you or Autopilot made, and what each one gained or lost.">TRADE BOOK</a><button class="k" data-cmd="HELP">HELP</button>
   <span id="msg"></span><span id="clock" style="margin-left:auto">--:--:-- ET</span>
 </div>
 <div class="grid">
@@ -150,6 +150,7 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
     <tr><td>RUN</td><td>Run the research agents now and watch them work</td></tr>
     <tr><td>AUTO &nbsp;/&nbsp; AUTO OFF</td><td>Turn Autopilot on or off (Alpaca practice account only; it asks first)</td></tr>
     <tr><td>1 … 9</td><td>Open idea number 1–9 in the Workstation trade plan</td></tr>
+    <tr><td>BOOK</td><td>Open the Trade Book: every trade and its gain or loss</td></tr>
     <tr><td>NEWS / TOP</td><td>News wire for the stock on screen / all news</td></tr>
     <tr><td>ADD / DEL</td><td>Add or remove the stock on screen from My Stocks</td></tr>
     <tr><td>HOME</td><td>Back to SPY and all news</td></tr>

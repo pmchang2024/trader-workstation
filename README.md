@@ -21,6 +21,17 @@ Everything here is free and needs no account. Free prices are not all equally fr
 
 The ten research agents (pick stocks, read headlines, measure charts, and so on) still run as one pass when you press RUN THE AGENTS and at the morning brief.
 
+## Trade Book
+`/book` (the TRADE BOOK button on every page, or type `BOOK` on the Agents page) shows every trade and what it gained or lost:
+
+- **The scoreboard**: what the account is worth, the gain or loss overall and today, trades still open, trades finished, and how many of those won.
+- **Gain and loss over time**: a line that steps each time a trade is sold. The dashed end is right now, with trades still held counted at their current price.
+- **Open trades**: shares, price paid, price now, gain or loss, where the price sits between the stop and the goal, and what the trade makes or loses if either one is hit.
+- **Closed trades**: bought at, sold at, gain or loss, how it ended (goal reached, stop hit, or sold at the market price), how long it was held, and whether you or Autopilot placed it.
+- **Activity**: every buy and sell, money added, and orders that never filled, newest first.
+
+For the Alpaca account the numbers come from Alpaca's own record of fills (`ledger.js`, route `/api/broker/book`): shares are matched first in, first out, and the total is the account value minus the money put in. The paper trades kept in the Workstation show as a second account when there are any. The page only reads; it cannot place, change or cancel an order. Alpaca's practice account has pretend money, simulated fills and no fees, so real results would be a little lower. Educational, not financial advice.
+
 ## Autopilot (practice account only)
 `autopilot.js` runs inside the local server, so there is one Autopilot no matter which page is open. Turn it on or off from the Agents page (the AUTOPILOT button, the box in the Ideas panel, or the `AUTO` command) or from the Workstation; it asks first. When on, it buys the agents' ideas on the Alpaca **paper** account when a price climbs above its buy level, with the stop and goal attached, inside the limits in your Rules, and sells its own positions before the close. It is always off when the app starts, stops when the app quits, and refuses to start on a live account.
 

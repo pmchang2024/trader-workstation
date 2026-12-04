@@ -5,7 +5,7 @@
   if (window.__sterling || matchMedia('(pointer: coarse)').matches) return; window.__sterling = true;
   const LS = { get(k, d) { try { const v = localStorage.getItem('tws.' + k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('tws.' + k, JSON.stringify(v)); } catch (e) {} } };
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const PAGE = location.pathname === '/terminal' ? 'agents' : location.pathname === '/pulse' ? 'pulse' : location.pathname === '/quant' ? 'quant' : 'work';
+  const PAGE = location.pathname === '/terminal' ? 'agents' : location.pathname === '/pulse' ? 'pulse' : location.pathname === '/quant' ? 'quant' : location.pathname === '/book' ? 'book' : 'work';
   const api = (u, own) => fetch(u, own ? { headers: { 'X-TWS': '1' } } : undefined).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
   const money = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
@@ -127,6 +127,7 @@
     [['size', 'how many shares', 'position'], 'Position size: decide the dollars you will risk, then divide by the gap between your buy price and your stop. Risk $50 with a $1 gap and you buy 50 shares.'],
     [['paper', 'practice', 'pretend'], 'Paper trading is practice with pretend money on real prices. The Alpaca paper account starts with $100,000 of it. Nothing you do there costs a cent.'],
     [['real money', 'live'], 'Real orders only go through Alpaca after you confirm, and a live order makes you type the ticker. Autopilot cannot trade real money at all.'],
+    [['trade book', 'tradebook', 'my trades', 'gain', 'profit', 'how am i doing', 'win rate', 'open trade', 'closed trade'], 'The Trade Book lists every trade and what it gained or lost. A closed trade was bought and sold, so its number is final. An open trade is one you still hold: its gain or loss keeps moving with the price until it is sold. Total gain or loss is the two added together. Open it from the TRADE BOOK button.'],
     [['autopilot', 'auto pilot', 'automatic'], 'Autopilot buys the agents\' ideas by itself on the Alpaca practice account when a price climbs above its buy level, with the stop and goal attached. It follows your limits, sells everything before the close, and runs while the app is open.'],
     [['desk', 'desks', 'all markets', 'every market'], 'The market desks are eight agents that never stop while the app is open. Each watches one market: US stocks, sectors, interest rates, commodities, crypto, currencies, world markets and the biggest companies. Every 4 seconds the next desk pulls fresh prices and reports the biggest move and how many headlines are about its market.'],
     [['newsroom', 'news source', 'sources', 'headline', 'headlines'], 'The newsroom reads more than 50 free news feeds in turn: Bloomberg, WSJ, FT, Reuters (through Google News), CNBC, BBC, NYT, crypto, oil, currency and Asia desks, plus central banks and regulators. The busiest are re-read every minute. A new headline shows in the live log within a few seconds of being read.'],
@@ -178,6 +179,7 @@
     agents: 'This is the Agents page, the home screen. The big picture is the agents at work: market desks along the top, the research line below. Under it: the eight market desks with live prices, the checklist of the last run, the live log, the ideas with Autopilot, the memory record, today\'s moves, and the news wire. Press RUN THE AGENTS to watch a run.',
     work: 'This is the Workstation, where a trade gets planned. Left: your watchlist and scanners. Middle: the chart, the ideas inbox and today\'s trades. Right: the broker and the six-step plan, from entry to ticket.',
     pulse: 'This is Market Pulse, the news desk: which sectors are up, what the headlines are about, which tickers get named most, and your keyword alerts.',
+    book: 'This is the Trade Book. Top right: what the account is worth and the gain or loss, overall and today. The big chart is your gain or loss over time. Then the trades you still hold, the trades you have finished, and a list of everything that happened. It only reads: nothing here can place an order.',
     quant: 'This is the Quant Lab: the math. A risk report up top, then 3D charts of possible futures, how jumpy the stock has been, a simple rule tested on the past, and the best mix of your stocks.',
   };
   const CHIPS = ['What is a stop?', 'What does the score mean?', 'How does Autopilot work?', 'How is SPY?', 'What are today\'s ideas?', 'What is on this page?'];
@@ -316,7 +318,7 @@
   setInterval(() => { const now = performance.now(); if (!document.hidden && now - G.last > 120) step(now); }, 60);       // keeps him moving where the screen clock is slowed down
   addEventListener('resize', () => { if (G.open) place(); });
   show();
-  if (!G.off && !G.mute && !sessionStorage.getItem('wsg.hi.' + PAGE)) { sessionStorage.setItem('wsg.hi.' + PAGE, '1'); setTimeout(() => say({ agents: 'Sterling here. Rest the pointer on anything and I will walk over and tell you what it is. Click my head to ask a question.', work: 'This is where a trade gets planned. Point at a box and I will explain it.', pulse: 'The news desk. Point at something and I will tell you what you are looking at.', quant: 'The math room. Point at a chart and I will put it in plain words.' }[PAGE], 7000), APPEAR + 900); }
+  if (!G.off && !G.mute && !sessionStorage.getItem('wsg.hi.' + PAGE)) { sessionStorage.setItem('wsg.hi.' + PAGE, '1'); setTimeout(() => say({ agents: 'Sterling here. Rest the pointer on anything and I will walk over and tell you what it is. Click my head to ask a question.', work: 'This is where a trade gets planned. Point at a box and I will explain it.', pulse: 'The news desk. Point at something and I will tell you what you are looking at.', quant: 'The math room. Point at a chart and I will put it in plain words.', book: 'Your trade book. Every trade, and what each one made or lost. Point at anything and I will explain it.' }[PAGE], 7000), APPEAR + 900); }
   window.__sterlingOn = () => !G.off && !G.mute;                                  // pages with their own hover notes hide them while he is talking
   window.__sterlingTest = { answer, explain, G, say, openChat, turn };
 })();

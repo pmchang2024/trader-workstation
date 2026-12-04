@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trade Book · Trader Workstation</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080b12;--line:#1c2535;--line2:#3a4a66;--text:#d5deea;--dim:#5f6d84;--mid:#93a1b6;--or:#ff7a3d;--bl:#5aa7ff;--pk:#ff5c8a;--gr:#4be3a0;--yl:#ffd23f;--vi:#b08cff;--cy:#52d6e8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{color:var(--text);font:11.5px/1.45 'JetBrains Mono',ui-monospace,Menlo,monospace;padding:12px;min-height:100vh;
+  background:radial-gradient(60% 50% at 30% 20%,rgba(90,167,255,.07),transparent 70%),radial-gradient(50% 45% at 80% 70%,rgba(255,122,61,.05),transparent 70%),var(--bg);background-attachment:fixed}
+a{color:inherit;text-decoration:none}
+.up{color:var(--gr)}.dn{color:var(--pk)}.w{color:#fff}.d{color:var(--dim)}.m{color:var(--mid)}.y{color:var(--yl)}.o{color:var(--or)}
+.hdr{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.brand{background:var(--or);color:#120803;font-weight:800;padding:4px 10px 3px;line-height:1.15;letter-spacing:.06em}
+.brand small{display:block;font-size:8.5px;font-weight:600;letter-spacing:.14em;opacity:.75}
+.ttl{font-weight:800;letter-spacing:.1em;color:#fff}.ttl span{color:var(--or)}
+.ttl small{display:block;font-weight:400;color:var(--dim);letter-spacing:.06em;font-size:10px}
+.stats{margin-left:auto;display:flex;gap:22px;flex-wrap:wrap}
+.stats div{font-size:20px;font-weight:800;line-height:1.05;color:#fff;transition:color .4s}.stats div.up{color:var(--gr)}.stats div.dn{color:var(--pk)}
+.stats small{display:block;font-size:8.5px;font-weight:400;letter-spacing:.14em;color:var(--dim)}
+.cmdrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.k{font:inherit;font-size:10px;font-weight:600;letter-spacing:.08em;background:transparent;color:var(--mid);border:1px solid var(--line2);padding:5px 9px;cursor:pointer;white-space:nowrap}
+.k:hover{color:#fff;border-color:var(--mid)}.k.on{border-color:var(--or);color:var(--or)}.k.real.on{border-color:var(--pk);color:var(--pk)}
+#accts{display:flex;gap:6px;margin-right:8px}
+#clock{color:#fff;white-space:nowrap}#msg{color:var(--yl);font-size:10.5px;min-width:0}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.pn{position:relative;border:1px solid var(--line);padding:9px 11px 10px;min-width:0;display:flex;flex-direction:column;background-color:rgba(12,16,26,.82);
+  background-image:linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2));
+  background-repeat:no-repeat;background-origin:border-box;background-size:12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px;
+  background-position:left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:7px;white-space:nowrap;overflow:hidden;font-size:10px;letter-spacing:.1em}
+.ph i{font-style:normal;font-weight:800;color:#0a0d14;padding:0 5px;background:var(--k,var(--or))}
+.ph b{color:#fff}.ph span{color:var(--dim);letter-spacing:.04em}.ph .rt{margin-left:auto;color:var(--mid)}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c12{grid-column:span 12}
+.scroll{overflow:auto;min-height:0;flex:1}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#2a3650}
+/* gain and loss over time */
+#cwrap{position:relative;flex:1 1 auto;min-height:300px}
+#curve{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#ctip{position:absolute;display:none;pointer-events:none;background:#0a0e17;border:1px solid var(--line2);padding:4px 7px;font-size:10.5px;z-index:3;color:#fff;white-space:nowrap}
+.gfoot{display:flex;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:10px;color:var(--dim)}
+/* the score */
+.read{line-height:1.6;margin-bottom:8px;color:var(--text)}.read b{color:#fff;font-weight:600}
+.kv{font-size:10.5px}.kv div{display:flex;justify-content:space-between;gap:8px;border-bottom:1px dotted var(--line);padding:2px 0}.kv span{color:var(--dim);white-space:nowrap}.kv b{font-weight:400;color:#fff;white-space:nowrap;text-align:right}
+.sub{margin:9px 0 4px;font-size:9.5px;letter-spacing:.12em;color:var(--dim)}
+.day{display:grid;grid-template-columns:66px 58px 1fr 76px;gap:8px;align-items:center;font-size:10.5px;padding:1.5px 0}
+.day .sb{height:6px;background:#141b29;position:relative}.day .sb s{position:absolute;top:0;bottom:0;left:50%;background:var(--gr)}.day .sb s.dn{left:auto;right:50%;background:var(--pk)}
+.day b{font-weight:400;text-align:right}
+/* tables */
+table{width:100%;border-collapse:collapse}
+th{font-size:9px;font-weight:400;letter-spacing:.08em;color:var(--dim);text-align:right;padding:0 9px 4px 0;white-space:nowrap;border-bottom:1px solid var(--line)}
+td{padding:5px 9px 5px 0;text-align:right;white-space:nowrap;border-bottom:1px dotted var(--line);vertical-align:middle}
+th:first-child,td:first-child,th.l,td.l{text-align:left}th:last-child,td:last-child{padding-right:0}
+tr[data-sym]{cursor:pointer}tr[data-sym]:hover td{background:rgba(255,255,255,.035)}
+td b{color:#fff}td .big{font-size:13px;font-weight:800}td small{display:block;font-size:10px;line-height:1.2}
+.none{padding:18px 4px;color:var(--dim);text-align:center;line-height:1.7}
+.tag{display:inline-block;font-size:9px;letter-spacing:.08em;border:1px solid var(--line2);color:var(--mid);padding:0 5px}.tag.au{border-color:var(--or);color:var(--or)}
+.how{font-size:10px}.how.goal{color:var(--gr)}.how.stop{color:var(--pk)}.how.sold{color:var(--mid)}
+/* where the price sits between the stop and the goal */
+.trk{position:relative;height:6px;min-width:118px;background:linear-gradient(90deg,rgba(255,92,138,.5),rgba(255,255,255,.07) var(--e,50%),rgba(75,227,160,.5))}
+.trk u{position:absolute;top:-3px;width:1px;height:12px;background:var(--mid);left:var(--e,50%)}
+.trk s{position:absolute;top:-2px;width:10px;height:10px;border-radius:50%;margin-left:-5px;left:var(--p,50%);background:var(--c,#fff);box-shadow:0 0 9px var(--c,#fff);transition:left .8s}
+.trl{display:flex;justify-content:space-between;font-size:9.5px;margin-top:3px;gap:10px}
+/* activity */
+#act div{display:grid;grid-template-columns:108px 1fr;gap:8px;padding:3px 0;border-bottom:1px dotted #131a27;font-size:10.5px;line-height:1.5}
+#act div>span:first-child{color:var(--dim);white-space:nowrap}
+.tg{font-weight:600}.tg.gr{color:var(--gr)}.tg.pk{color:var(--pk)}.tg.bl{color:var(--bl)}.tg.yl{color:var(--yl)}
+.foot{margin-top:10px;font-size:10px;color:var(--dim);line-height:1.6}
+@media(max-width:1000px){.c8,.c4,.c12{grid-column:span 12}.stats{margin-left:0}}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="brand">TRADER WORKSTATION<small>TRADE BOOK</small></div>
+  <div class="ttl">TRADE BOOK <span>·</span> <span id="acctName" style="color:#fff">…</span><small>every trade you or Autopilot made · what each one gained or lost</small></div>
+  <div class="stats" data-tip="The scoreboard for this account: what it is worth now, the gain or loss overall and today, how many trades are still open, how many are finished, and how many of those made money.">
+    <div><small>ACCOUNT VALUE</small><span id="stV">—</span></div><div id="stTw"><small>TOTAL GAIN / LOSS</small><span id="stT">—</span></div><div id="stDw"><small>TODAY</small><span id="stD">—</span></div>
+    <div><small>OPEN TRADES</small><span id="stO">—</span></div><div><small>CLOSED TRADES</small><span id="stC">—</span></div><div><small>WON</small><span id="stW">—</span></div>
+  </div>
+</div>
+<div class="cmdrow">
+  <span id="accts" data-tip="Which account the book is showing. The Alpaca practice account is where Autopilot and your Alpaca orders trade with pretend money. The practice account on this Mac holds the paper trades you place in the Workstation."></span>
+  <a class="k" href="/terminal">AGENTS</a><a class="k" href="/">PLAN A TRADE</a><a class="k" href="/quant">QUANT LAB</a><a class="k" href="/pulse">MARKET PULSE</a>
+  <span id="msg"></span><span id="clock" style="margin-left:auto">--:--:-- ET</span>
+</div>
+<div class="grid">
+  <div class="pn c8" data-tip="Your gain or loss over time. The line steps up or down each time a trade is sold. The dashed end is right now, with the trades you still hold counted at their current price, so that part still moves."><div class="ph"><i>01</i><b>GAIN AND LOSS OVER TIME</b><span>· a step each time a trade is sold</span><span class="rt" id="cAge"></span></div>
+    <div id="cwrap"><canvas id="curve"></canvas><div id="ctip"></div></div>
+    <div class="gfoot"><span id="cFrom"></span><span id="cNote">Above the dotted line you are ahead, below it you are behind · the dashed end is right now</span></div></div>
+  <div class="pn c4" data-tip="The score in plain words: how much you are up or down, how many trades won and lost, and your best and worst."><div class="ph" style="--k:var(--bl)"><i>02</i><b>THE SCORE</b><span>· in plain words</span></div>
+    <div class="read" id="read">Reading your trades…</div><div class="kv" id="score"></div>
+    <div id="daysWrap" style="display:none"><div class="sub">DAY BY DAY · TRADES SOLD THAT DAY</div><div id="days"></div></div></div>
+  <div class="pn c12" data-tip="Trades you still hold. Gain or loss here is on paper only: it keeps changing with the price until the trade is sold. The bar shows where the price sits between the stop (sell to limit the loss) and the goal (sell to take the gain)."><div class="ph" style="--k:var(--gr)"><i>03</i><b>OPEN TRADES</b><span>· still holding · the gain or loss keeps moving until it is sold</span><span class="rt" id="oSum"></span></div>
+    <div class="scroll"><div id="open"></div></div></div>
+  <div class="pn c8" data-tip="Finished trades: bought, then sold. The gain or loss on each one is final. Goal reached means it sold at the target price. Stop hit means it sold at the stop to limit the loss."><div class="ph" style="--k:var(--yl)"><i>04</i><b>CLOSED TRADES</b><span>· bought and sold · the gain or loss is final</span><span class="rt" id="cSum"></span></div>
+    <div class="scroll" style="max-height:420px"><div id="closed"></div></div></div>
+  <div class="pn c4" data-tip="Everything that happened in the account, newest first: every buy, every sell, money added, and orders that never filled."><div class="ph" style="--k:var(--cy)"><i>05</i><b>ACTIVITY</b><span>· everything that happened, newest first</span></div>
+    <div class="scroll" style="max-height:420px"><div id="act"></div></div></div>
+</div>
+<div class="foot" id="foot">Educational, not financial advice. This page only reads your trades. It never places, changes or cancels an order.</div>
+<script src="/ledger.js"></script>
+<script src="/book.js"></script>
+<script src="/helper.js"></script>
+</body>
+</html>
