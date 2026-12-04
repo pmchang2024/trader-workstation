@@ -234,8 +234,9 @@
 #wsgChat input{flex:1;min-width:0;font:inherit;background:rgba(0,0,0,.35);border:1px solid #3a4a66;color:#fff;padding:5px 7px;outline:none;border-radius:0}
 #wsgChat input:focus{border-color:#ff7a3d}
 #wsgChat .fine{padding:0 9px 7px;font-size:9px;color:#5f6d84}
-#wsgBack{position:fixed;left:10px;bottom:10px;z-index:84;display:none;font:600 10px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.08em;background:#0a0e17;border:1px solid #3a4a66;color:#93a1b6;padding:4px 8px;cursor:pointer;border-radius:0}
-#wsgBack:hover{color:#fff;border-color:#ff7a3d}`;
+#wsg{opacity:0;transition:opacity .5s}#wsg.in{opacity:1}
+#wsgBack{position:fixed;left:10px;bottom:10px;z-index:84;opacity:.75;font:600 10px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.08em;background:#0a0e17;border:1px solid #3a4a66;color:#93a1b6;padding:4px 8px;cursor:pointer;border-radius:0}
+#wsgBack:hover{color:#fff;border-color:#ff7a3d;opacity:1}#wsgBack.on{color:#ff7a3d;border-color:rgba(255,122,61,.6)}`;
   document.head.appendChild(css);
   const el = document.createElement('div'); el.id = 'wsg';
   el.innerHTML = `<svg class="guy" viewBox="0 0 46 54" aria-hidden="true">
@@ -248,19 +249,20 @@
     <circle cx="18.500" cy="22" r="2.600" fill="#fff"/><circle cx="27.500" cy="22" r="2.600" fill="#fff"/><circle class="pu" cx="18.500" cy="22" r="1.300" fill="#10151f"/><circle class="pu" cx="27.500" cy="22" r="1.300" fill="#10151f"/>
     <path class="mo" d="M19 28q4.500 3.200 9-.6" stroke="#7a3b2a" stroke-width="1.400" fill="none" stroke-linecap="round"/></svg><div class="hit" title="Sterling, your desk helper. Click to ask him something."></div><div class="bub"></div>`;
   const chat = document.createElement('div'); chat.id = 'wsgChat';
-  chat.innerHTML = `<div class="h"><b>STERLING</b><span>desk helper</span><button id="wsgMute"></button><button id="wsgHide" title="Send him home. A button in the corner brings him back.">hide</button><button id="wsgX">✕</button></div>
+  chat.innerHTML = `<div class="h"><b>STERLING</b><span>desk helper</span><button id="wsgMute"></button><button id="wsgHide" title="Turn the helper off. The HELPER switch in the bottom-left corner turns him back on.">turn off</button><button id="wsgX">✕</button></div>
     <div class="log"></div><div class="chips">${CHIPS.map(c => `<button type="button" data-q="${esc(c)}">${esc(c)}</button>`).join('')}</div>
     <form><input placeholder="Ask what something means…" autocomplete="off" maxlength="160"><button>ask</button></form>
     <div class="fine">Built-in notes, not an AI service. Explains things; not financial advice.</div>`;
-  const back = document.createElement('button'); back.id = 'wsgBack'; back.textContent = '◆ HELPER'; back.title = 'Bring Sterling back';
+  const back = document.createElement('button'); back.id = 'wsgBack'; back.title = 'Turn Sterling, the desk helper, on or off';
   document.body.append(el, chat, back);
   const bub = el.querySelector('.bub'), guy = el.querySelector('.guy'), pups = el.querySelectorAll('.pu'), logEl = chat.querySelector('.log'), input = chat.querySelector('input');
 
-  const G = { x: innerWidth - 120, y: innerHeight - 140, mx: innerWidth - 160, my: innerHeight - 180, tx: 0, ty: 0, still: 0, park: false, open: false, off: LS.get('helper.off', false), mute: LS.get('helper.mute', false), cur: null, key: '', dwell: 0, shown: 0, last: 0, lastSay: Date.now(), lastMove: Date.now() };
+  const APPEAR = 1500, WALK = 900, NEAR = 120, SPEED = 650;                       // ms he waits before showing up on a page · ms the pointer must rest before he walks over · px that counts as already beside it · px a second he walks
+  const G = { showAt: Date.now() + APPEAR, x: innerWidth - 120, y: innerHeight - 140, mx: innerWidth - 160, my: innerHeight - 180, tx: 0, ty: 0, still: 0, park: false, open: false, off: LS.get('helper.off', false), mute: LS.get('helper.mute', false), cur: null, key: '', dwell: 0, shown: 0, last: 0, lastSay: Date.now(), lastMove: Date.now() };
   G.tx = G.x; G.ty = G.y;
   function say(text, ms = 7000) { bub.innerHTML = esc(text); bub.classList.add('on'); G.shown = Date.now() + ms; G.lastSay = Date.now(); }
   const hush = () => { bub.classList.remove('on'); G.shown = 0; };
-  function show() { el.style.display = G.off ? 'none' : 'block'; back.style.display = G.off ? 'block' : 'none'; chat.querySelector('#wsgMute').textContent = G.mute ? 'comments: off' : 'comments: on'; if (G.off) { chat.classList.remove('on'); G.open = false; } }
+  function show() { el.style.display = G.off ? 'none' : 'block'; back.textContent = G.off ? '◇ HELPER: OFF' : '◆ HELPER: ON'; back.classList.toggle('on', !G.off); chat.querySelector('#wsgMute').textContent = G.mute ? 'comments: off' : 'comments: on'; if (G.off) { chat.classList.remove('on'); G.open = false; } }
   function place() { const w = 310, h = chat.offsetHeight || 380, x = Math.max(8, Math.min(innerWidth - w - 8, G.x + 56 + w > innerWidth ? G.x - w - 8 : G.x + 56)), y = Math.max(8, Math.min(innerHeight - h - 8, G.y - h + 60)); chat.style.left = x + 'px'; chat.style.top = y + 'px'; }
   function openChat(on) { G.open = on; chat.classList.toggle('on', on); if (on) { hush(); G.x = Math.max(8, Math.min(innerWidth - 60, G.x)); G.y = Math.max(8, Math.min(innerHeight - 64, G.y)); place(); if (!logEl.children.length) line('him', 'Sterling. Ask me what a word means, how a stock is doing, or what is on this page.'); input.focus(); } }
   function line(who, text) { const d = document.createElement('div'); d.className = who; d.textContent = text; logEl.appendChild(d); logEl.scrollTop = logEl.scrollHeight; return d; }
@@ -273,30 +275,34 @@
   chat.querySelector('form').addEventListener('submit', e => { e.preventDefault(); ask(input.value); input.value = ''; });
   chat.querySelector('#wsgX').onclick = () => openChat(false);
   chat.querySelector('#wsgMute').onclick = () => { G.mute = !G.mute; LS.set('helper.mute', G.mute); if (G.mute) hush(); show(); };
-  chat.querySelector('#wsgHide').onclick = () => { G.off = true; LS.set('helper.off', true); show(); };
-  back.onclick = () => { G.off = false; LS.set('helper.off', false); show(); say('Back on the floor. Point at anything.', 4000); };
+  function turn(on) { G.off = !on; LS.set('helper.off', G.off); hush(); el.classList.remove('in'); if (on) { G.showAt = Date.now() + 300; G.x = G.tx = innerWidth - 120; G.y = G.ty = innerHeight - 140; G.lastMove = Date.now(); G.hello = Date.now() + 900; } show(); }
+  chat.querySelector('#wsgHide').onclick = () => turn(false);
+  back.onclick = () => turn(G.off);
   chat.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') openChat(false); });
 
   const TIPS = ['Decide the stop before the buy. Everything else is decoration.', 'No trigger, no trade. An idea under its buy level is only an idea.', 'Small losses are the rent you pay to stay in the game.',
-    'Hold the pointer still and I stop beside it. Click my head to ask me something.', 'A quiet day with no ideas is a normal day. Nobody pays you for being busy.', 'Practice account first. The market will still be here when you are ready.'];
+    'Rest the pointer somewhere and I walk over. Click my head to ask me something.', 'A quiet day with no ideas is a normal day. Nobody pays you for being busy.', 'Practice account first. The market will still be here when you are ready.'];
   function step(now) {
-    if (G.off) return; const dt = Math.min(60, now - G.last || 16); G.last = now;
+    if (G.off) return; const dt = Math.min(250, now - G.last || 16); G.last = now;
+    if (Date.now() < G.showAt) return; el.classList.add('in');                    // he gives the page a moment before he shows up
+    if (G.hello && Date.now() > G.hello) { G.hello = 0; if (!G.mute) say('Back on the floor. Point at anything.', 4000); }
     const cx = G.x + 23, cy = G.y + 22, d = Math.hypot(G.mx - cx, G.my - cy), idle = Date.now() - G.lastMove;
     if (!G.open) {
-      if (G.park) { if (d > 96) G.park = false; } else if (idle > 650 && Math.hypot(G.tx - G.x, G.ty - G.y) < 3) G.park = true;      // he stops beside a resting pointer so you can click him
-      if (!G.park) { G.tx = Math.max(4, Math.min(innerWidth - 52, G.mx + 22)); G.ty = Math.max(4, Math.min(innerHeight - 60, G.my + 18)); }
-      const k = 1 - Math.pow(.0015, dt / 1000); G.x += (G.tx - G.x) * k; G.y += (G.ty - G.y) * k;
+      // He does not chase a moving pointer. Once it has rested somewhere away from him for a moment, he walks over and stands beside it, where you can click him.
+      if (idle > WALK && d > NEAR) { const tx = Math.max(4, Math.min(innerWidth - 52, G.mx + 22)), ty = Math.max(4, Math.min(innerHeight - 60, G.my + 18)); if (Math.hypot(tx - G.tx, ty - G.ty) > 3) { G.tx = tx; G.ty = ty; hush(); } }
+      let vx = (G.tx - G.x) * (1 - Math.pow(.004, dt / 1000)), vy = (G.ty - G.y) * (1 - Math.pow(.004, dt / 1000)); const v = Math.hypot(vx, vy), cap = SPEED * dt / 1000; if (v > cap) { vx *= cap / v; vy *= cap / v; }
+      G.x += vx; G.y += vy; G.park = Math.hypot(G.tx - G.x, G.ty - G.y) < 3;
     }
     el.classList.toggle('park', G.park || G.open); el.classList.toggle('left', G.x > innerWidth - 320); el.classList.toggle('low', G.y < 30 ? false : G.y > innerHeight - 120);
     el.style.transform = `translate(${G.x.toFixed(1)}px,${G.y.toFixed(1)}px)`;
     const a = Math.atan2(G.my - cy, G.mx - cx), r = Math.min(1.2, d / 40); pups.forEach((p, i) => { p.setAttribute('cx', (i ? 27.5 : 18.5) + Math.cos(a) * r); p.setAttribute('cy', 22 + Math.sin(a) * r); });
-    guy.style.transform = G.park || G.open ? '' : `rotate(${Math.max(-10, Math.min(10, (G.tx - G.x) * .12)).toFixed(1)}deg)`;
+    guy.style.transform = G.park || G.open ? '' : `translateY(${(Math.abs(Math.sin(now / 95)) * -3).toFixed(1)}px) rotate(${Math.max(-9, Math.min(9, (G.tx - G.x) * .06)).toFixed(1)}deg)`;   // a little bounce in his step
     // comments: say what the pointer rests on
     if (G.cur && !G.cur.isConnected) G.cur = document.elementFromPoint(G.mx, G.my);       // the list under a resting pointer was redrawn
     if (!G.mute && !G.open && G.cur && !el.contains(G.cur) && !chat.contains(G.cur)) {
       const text = explain(G.cur), key = text || '';
       if (key !== G.key) { G.key = key; G.dwell = Date.now(); if (!text && G.shown) G.shown = Math.min(G.shown, Date.now() + 500); }
-      else if (text && G.dwell && Date.now() - G.dwell > 420) { G.dwell = 0; say(text, Math.max(5000, text.length * 55)); }
+      else if (text && G.dwell && Date.now() - G.dwell > 420 && G.park && d < NEAR + 60) { G.dwell = 0; say(text, Math.max(5000, text.length * 55)); }
     }
     if (G.shown && Date.now() > G.shown) hush();
     if (!G.mute && !G.open && !G.shown && Date.now() - G.lastSay > 95000 && !document.hidden) say(TIPS[Math.floor(Math.random() * TIPS.length)], 6000);
@@ -305,7 +311,7 @@
   setInterval(() => { const now = performance.now(); if (!document.hidden && now - G.last > 120) step(now); }, 60);       // keeps him moving where the screen clock is slowed down
   addEventListener('resize', () => { if (G.open) place(); });
   show();
-  if (!G.off && !G.mute && !sessionStorage.getItem('wsg.hi.' + PAGE)) { sessionStorage.setItem('wsg.hi.' + PAGE, '1'); setTimeout(() => say({ agents: 'Sterling here. Point at anything and I will tell you what it is. Click my head to ask a question.', work: 'This is where a trade gets planned. Point at a box and I will explain it.', pulse: 'The news desk. Point at something and I will tell you what you are looking at.', quant: 'The math room. Point at a chart and I will put it in plain words.' }[PAGE], 7000), 1200); }
+  if (!G.off && !G.mute && !sessionStorage.getItem('wsg.hi.' + PAGE)) { sessionStorage.setItem('wsg.hi.' + PAGE, '1'); setTimeout(() => say({ agents: 'Sterling here. Rest the pointer on anything and I will walk over and tell you what it is. Click my head to ask a question.', work: 'This is where a trade gets planned. Point at a box and I will explain it.', pulse: 'The news desk. Point at something and I will tell you what you are looking at.', quant: 'The math room. Point at a chart and I will put it in plain words.' }[PAGE], 7000), APPEAR + 900); }
   window.__sterlingOn = () => !G.off && !G.mute;                                  // pages with their own hover notes hide them while he is talking
-  window.__sterlingTest = { answer, explain, G, say, openChat };
+  window.__sterlingTest = { answer, explain, G, say, openChat, turn };
 })();
