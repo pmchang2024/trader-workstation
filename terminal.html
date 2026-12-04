@@ -38,13 +38,13 @@ a{color:inherit;text-decoration:none}
 .ph{display:flex;align-items:center;gap:8px;margin-bottom:7px;white-space:nowrap;overflow:hidden;font-size:10px;letter-spacing:.1em}
 .ph i{font-style:normal;font-weight:800;color:#0a0d14;padding:0 5px;background:var(--k,var(--or))}
 .ph b{color:#fff}.ph span{color:var(--dim);letter-spacing:.04em}.ph .rt{margin-left:auto;color:var(--mid)}
-.c8{grid-column:span 8}.c4{grid-column:span 4}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c12{grid-column:span 12}
 .scroll{overflow:auto;min-height:0;flex:1}
 ::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#2a3650}
 table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-align:top}
 [data-sym]{cursor:pointer}
 /* graph */
-#gwrap{position:relative;flex:1 1 auto;min-height:clamp(390px,52vh,580px)}
+#gwrap{position:relative;flex:1 1 auto;min-height:clamp(500px,62vh,700px)}
 #g{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
 #glist{position:absolute;left:0;top:0;width:176px;font-size:10.5px;background:linear-gradient(90deg,rgba(12,16,26,.9) 70%,transparent)}
 #glist div{display:flex;gap:6px;align-items:center;padding:1.5px 0;cursor:pointer;color:var(--mid)}
@@ -55,6 +55,17 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
 #gtip{position:absolute;display:none;pointer-events:none;max-width:320px;background:#0a0e17;border:1px solid var(--line2);padding:4px 7px;font-size:10.5px;z-index:3;color:#fff}
 .gfoot{display:flex;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px;margin-top:4px;font-size:10px;color:var(--dim)}
 #gsel{color:var(--mid);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#gsel b{color:var(--or)}#gcount{white-space:nowrap}
+/* market desks */
+#desks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
+.dk{border:1px solid var(--line);padding:6px 8px 7px;min-width:0;transition:border-color .3s}.dk.work{border-color:var(--yl)}
+.dk h4{display:flex;align-items:center;gap:6px;font-size:10px;letter-spacing:.08em;color:#fff;margin-bottom:4px;white-space:nowrap}
+.dk h4 u{flex:none;width:6px;height:6px;border-radius:50%;background:var(--dim)}.dk.live h4 u{background:var(--gr);animation:bl .8s infinite alternate}.dk.work h4 u{background:var(--yl)}
+.dk h4 em{margin-left:auto;font-style:normal;font-weight:400;letter-spacing:0;color:var(--dim);font-size:9.5px}.dk.work h4 em{color:var(--yl)}
+.dk .r{display:flex;justify-content:space-between;gap:6px;font-size:10.5px;line-height:1.5;cursor:pointer;white-space:nowrap}.dk .r:hover span{color:#fff}
+.dk .r span{color:var(--mid);overflow:hidden;text-overflow:ellipsis}.dk .r b{font-weight:400}
+.dk .ln{margin-top:5px;padding-top:4px;border-top:1px dotted var(--line);font-size:10px;line-height:1.45;color:var(--text)}
+.dk .hd{display:block;margin-top:3px;font-size:10px;color:var(--bl);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dk .hd:hover{color:#fff}
+@media(max-width:1250px){#desks{grid-template-columns:repeat(4,minmax(0,1fr))}}@media(max-width:640px){#desks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* stock on screen */
 .sec-h{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.sec-h b{font-size:20px;color:#fff}.sec-h .px{font-size:20px;font-weight:800}
 #chart{height:150px;margin:5px 0}
@@ -91,14 +102,14 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
 .au-h{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:3px}.au-h label{margin-left:auto;color:var(--dim);font-size:10px}
 #auMin{width:46px;background:rgba(0,0,0,.35);border:1px solid var(--line2);color:#fff;font:inherit;padding:2px 4px;outline:none}#auMin:focus{border-color:var(--or)}
 .k.stop{border-color:var(--pk);color:var(--pk)}#kAuto.on{border-color:var(--gr);color:var(--gr)}#help td{padding:2px 12px 2px 0}#help td:first-child{color:var(--yl);white-space:nowrap}
-@media(max-width:1000px){.c8,.c4{grid-column:span 12}#glist{display:none}.stats{margin-left:0}}
+@media(max-width:1000px){.c8,.c4,.c12{grid-column:span 12}#glist{display:none}.stats{margin-left:0}}
 </style>
 </head>
 <body>
 <div class="hdr">
   <div class="brand">TRADER WORKSTATION<small>RESEARCH AGENTS · LIVE</small></div>
-  <div class="ttl">AGENTS <span>+</span> MARKET <span>·</span> ON THIS MAC<small>prices · headlines · setups · memory · ideas · autopilot</small></div>
-  <div class="stats"><div><small>AGENTS</small><span id="stA">10</span></div><div><small>STOCKS</small><span id="stS">—</span></div><div><small>HEADLINES</small><span id="stH">—</span></div><div class="up"><small>IDEAS</small><span id="stI">—</span></div><div class="o"><small>REMEMBERED</small><span id="stM">—</span></div><div><small id="stVl">ACCOUNT</small><span id="stV">—</span></div></div>
+  <div class="ttl">AGENTS <span>+</span> MARKET <span>·</span> ON THIS MAC<small>every market · every headline · setups · memory · ideas · autopilot</small></div>
+  <div class="stats"><div><small>AGENTS</small><span id="stA">18</span></div><div><small>MARKETS</small><span id="stMk">—</span></div><div><small>SOURCES</small><span id="stSrc">—</span></div><div><small>STOCKS</small><span id="stS">—</span></div><div><small>HEADLINES</small><span id="stH">—</span></div><div class="up"><small>IDEAS</small><span id="stI">—</span></div><div class="o"><small>REMEMBERED</small><span id="stM">—</span></div><div><small id="stVl">ACCOUNT</small><span id="stV">—</span></div></div>
 </div>
 <div class="cmdrow">
   <input id="cmd" placeholder="Type a ticker and press Enter (e.g. AAPL) · HELP for commands" autocomplete="off" spellcheck="false" autofocus>
@@ -107,23 +118,26 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
   <span id="msg"></span><span id="clock" style="margin-left:auto">--:--:-- ET</span>
 </div>
 <div class="grid">
-  <div class="pn c8"><div class="ph"><i>01</i><b>AGENT GRAPH</b><span>· who is working, and what flows between them</span><span class="rt" id="gState">idle</span></div>
+  <div class="pn c8"><div class="ph"><i>01</i><b>AGENT GRAPH</b><span>· market desks on top, research line below</span><span class="rt" id="gState">idle</span></div>
     <div id="gwrap"><canvas id="g"></canvas><div id="glist"></div><div id="gtip"></div></div>
-    <div class="gfoot"><span id="gsel">Click a glowing hub to see what that agent does · click a dot to look at that stock</span><span id="gcount"></span></div></div>
+    <div class="gfoot"><span id="gsel">Click a hub to see what that agent does · click a dot to look at that stock or market</span><span id="gcount"></span></div></div>
   <div class="pn c4"><div class="ph" style="--k:var(--bl)"><i>02</i><b id="secT">STOCK ON SCREEN</b><span class="rt" id="secAge"></span></div>
     <div class="sec-h"><b id="sSym">—</b><span class="px" id="sPx">—</span><span id="sChg"></span></div><div class="d" id="sName"></div>
     <div id="chart"></div><div class="kv" id="sKv"></div><div class="read" id="sRead"></div>
     <div class="btns"><a class="k go" id="bPlan" href="/">PLAN THIS TRADE</a><a class="k" id="bQ" href="/quant">3D QUANT</a><button class="k" data-cmd="ADD">+ MY STOCKS</button></div></div>
 
-  <div class="pn c4"><div class="ph"><i>03</i><b>PIPELINE</b><span>· the last run, step by step</span><span class="rt" id="pCount"></span></div>
+  <div class="pn c12"><div class="ph" style="--k:var(--cy)"><i>03</i><b>MARKET DESKS</b><span>· eight agents, one per market · each pulls fresh prices and its headlines in turn</span><span class="rt" id="dkAge"></span></div>
+    <div id="desks"><div class="d">Starting the desks…</div></div><div class="m" id="dkNews" style="margin-top:7px;font-size:10px;line-height:1.5"></div></div>
+
+  <div class="pn c4"><div class="ph"><i>04</i><b>PIPELINE</b><span>· the last run, step by step</span><span class="rt" id="pCount"></span></div>
     <div class="bar"><s id="pBar" style="width:0"></s></div><div id="steps"></div><div class="d" id="pNote" style="margin-top:6px;font-size:10px"></div></div>
-  <div class="pn c4"><div class="ph" style="--k:var(--cy)"><i>04</i><b>LIVE LOG</b><span>· what the agents are doing</span></div><div class="scroll" style="max-height:250px"><div id="log"></div></div></div>
-  <div class="pn c4"><div class="ph" style="--k:var(--gr)"><i>05</i><b>IDEAS</b><span>· watched against live prices</span><span class="rt" id="idAge"></span></div>
+  <div class="pn c4"><div class="ph" style="--k:var(--cy)"><i>05</i><b>LIVE LOG</b><span>· what the agents are doing</span></div><div class="scroll" style="max-height:250px"><div id="log"></div></div></div>
+  <div class="pn c4"><div class="ph" style="--k:var(--gr)"><i>06</i><b>IDEAS</b><span>· watched against live prices</span><span class="rt" id="idAge"></span></div>
     <div class="scroll" style="max-height:190px"><div id="ideas"></div></div><div class="d" id="idNote" style="font-size:10px;margin-top:4px"></div><div class="auto" id="auBox"><div class="au-h"><b class="y">AUTOPILOT</b><span class="tg cy">PAPER ONLY</span><span id="auState">off</span><label>min score <input id="auMin" type="number" min="50" max="100" step="1"></label><button class="k go" id="auBtn" data-cmd="AUTO">TURN ON</button></div><div id="auMsg" class="m"></div></div><div class="strip" id="acct"></div></div>
 
-  <div class="pn c4"><div class="ph" style="--k:var(--pk)"><i>06</i><b>MEMORY</b><span>· what worked before</span><span class="rt" id="memAge"></span></div><div id="mem"></div></div>
-  <div class="pn c4"><div class="ph" style="--k:var(--yl)"><i>07</i><b>MARKETS</b><span>· today's move, % · click a bar</span><span class="rt" id="mkAge"></span></div><div id="bars"></div><div class="d" id="brLine" style="margin-top:8px;line-height:1.55"></div></div>
-  <div class="pn c4"><div class="ph" style="--k:var(--vi)"><i>08</i><b id="nwT">NEWS WIRE</b><span class="rt" id="nwAge"></span></div><div class="scroll" style="max-height:230px"><table id="news"></table></div></div>
+  <div class="pn c4"><div class="ph" style="--k:var(--pk)"><i>07</i><b>MEMORY</b><span>· what worked before</span><span class="rt" id="memAge"></span></div><div id="mem"></div></div>
+  <div class="pn c4"><div class="ph" style="--k:var(--yl)"><i>08</i><b>MARKETS</b><span>· today's move, % · click a bar</span><span class="rt" id="mkAge"></span></div><div id="bars"></div><div class="d" id="brLine" style="margin-top:8px;line-height:1.55"></div></div>
+  <div class="pn c4"><div class="ph" style="--k:var(--vi)"><i>09</i><b id="nwT">NEWS WIRE</b><span class="rt" id="nwAge"></span></div><div class="scroll" style="max-height:230px"><table id="news"></table></div></div>
 </div>
 <div class="d" style="margin-top:8px;font-size:10px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><span id="status"></span><span>Prices are free and can be delayed · research leads, not advice · trades are planned in the Workstation</span></div>
 <div id="ask"><b class="o" id="askT"></b><div id="askText" style="margin:10px 0 12px;line-height:1.6;color:var(--text)"></div><div style="display:flex;gap:8px"><button class="k go" id="askYes">YES</button><button class="k" id="askNo">CANCEL</button></div></div>
@@ -140,7 +154,7 @@ table{width:100%;border-collapse:collapse}td{padding:1px 6px 1px 0;vertical-alig
     <tr><td>ADD / DEL</td><td>Add or remove the stock on screen from My Stocks</td></tr>
     <tr><td>HOME</td><td>Back to SPY and all news</td></tr>
   </table>
-  <div class="d" style="margin-top:8px;line-height:1.55">The graph: orange hubs are the research agents, in the order they work. Dots around them are real things: your stocks, today's headlines, and every remembered idea (green made money, pink lost, grey never bought). A pulse on a line means something really happened: prices were checked, news was read, or an agent finished a step.</div>
+  <div class="d" style="margin-top:8px;line-height:1.55">The graph: the blue hubs along the top are the market desks, one per market, each checking fresh prices in turn. Orange hubs are the research agents, in the order they work. Dots around them are real things: your stocks, today's headlines, and every remembered idea (green made money, pink lost, grey never bought). A pulse on a line means something really happened: prices were checked, news was read, or an agent finished a step.</div>
 </div>
 <script src="/terminal.js"></script>
 <script src="/helper.js"></script>

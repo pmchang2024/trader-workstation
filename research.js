@@ -87,16 +87,7 @@ function atr(b, n = 14) { if (b.length <= n) return null; const tr = b.slice(1).
 const r2 = n => Math.round(n * 100) / 100;
 
 // ---------- morning headlines ----------
-const FEEDS = [
-  ['CNBC', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=100003114'],
-  ['CNBC Finance', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664'],
-  ['CNBC Economy', 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=20910258'],
-  ['MarketWatch', 'https://feeds.content.dowjones.io/public/rss/mw_topstories'],
-  ['MarketWatch Pulse', 'https://feeds.content.dowjones.io/public/rss/mw_marketpulse'],
-  ['Nasdaq', 'https://www.nasdaq.com/feed/rssoutbound?category=Markets'],
-  ['Seeking Alpha', 'https://seekingalpha.com/market_currents.xml'],
-  ['Investing.com', 'https://www.investing.com/rss/news.rss'],
-];
+const feedLib = require('./feeds.js'), FEEDS = feedLib.FEEDS;                                       // the same public feeds the app's newsroom reads
 const TOPICS = [
   ['Fed & rates', /\bfed\b|fomc|powell|rate (cut|hike)|interest rate|treasur|yields?\b|central bank/i],
   ['Economy & data', /\bcpi\b|\bppi\b|inflation|payroll|jobless|unemployment|\bjobs\b|\bgdp\b|retail sales|consumer (confidence|sentiment|spending)|recession|economy/i],
@@ -195,7 +186,7 @@ const NODES = {
     return `${ctx.symbols.length} stocks`;
   },
   async morning(ctx) {
-    const got = await pool(FEEDS, 8, async ([src, url]) => (await rss(url)).map(i => ({ ...i, src })));
+    const got = await pool(FEEDS, 10, async f => (await feedLib.read(f.url, f.kind, 9000)).map(i => ({ title: i.title.slice(0, 200), link: i.link, t: i.t, src: i.by || f.name })));
     const ok = got.filter(Array.isArray), seen = new Set(); let items = [];
     for (const i of ok.flat()) { const k = i.title.toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 70); if (seen.has(k)) continue; seen.add(k); items.push(i); }
     const fresh = h => items.filter(i => i.t && i.t >= Date.now() - h * 36e5); let use = fresh(20), hours = 20; if (use.length < 15) { use = fresh(72); hours = 72; }

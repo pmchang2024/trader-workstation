@@ -139,7 +139,8 @@ function render() {
     return `<tr><td><a href="#" data-q="${esc(s)}"><b>${esc(s)}</b></a> <span class="dim">${v.n} stories</span> ${v.pos ? `<span class="up">▲${v.pos}</span>` : ''} ${v.neg ? `<span class="dn">▼${v.neg}</span>` : ''}</td><td>${c != null ? `<span class="${ud(c)}">${pct(c)}</span>` : `<a href="/?sym=${encodeURIComponent(s)}" class="dim">chart →</a>`}</td></tr>`; }).join('') || '<tr><td class="dim">None yet.</td></tr>';
   // filters
   $('#fTopics').innerHTML = `<button class="${!S.topic ? 'on' : ''}" data-topic="">All topics</button>` + TOPICS.map(([n]) => `<button class="${S.topic === n ? 'on' : ''}" data-topic="${n}">${n}</button>`).join('');
-  $('#fSources').innerHTML = `<button class="${!S.src ? 'on' : ''}" data-src="">All sources</button>` + S.sources.filter(s => s.ok).map(s => `<button class="${S.src === s.id ? 'on' : ''}" data-src="${s.id}">${esc(s.name)}</button>`).join('');
+  const okSrc = S.sources.filter(s => s.ok), shown = S.srcOpen ? okSrc : okSrc.filter(s => s.id === S.src);   // with dozens of sources the full row of buttons stays folded until asked for
+  $('#fSources').innerHTML = `<button class="${!S.src ? 'on' : ''}" data-src="">All ${okSrc.length} sources</button>` + shown.map(s => `<button class="${S.src === s.id ? 'on' : ''}" data-src="${s.id}">${esc(s.name)}</button>`).join('') + `<button data-srcmore="1">${S.srcOpen ? 'Hide the list ▴' : 'Pick one source ▾'}</button>`;
   // official
   $('#official').innerHTML = S.items.filter(it => it.src === 'fed' || it.src === 'sec').slice(0, 8).map(it => `<div class="item" style="grid-template-columns:44px 1fr"><div class="tm">${it.t ? dayFmt.format(new Date(it.t)) : ''}</div><div><a class="h" style="font-size:11.5px" href="${esc(it.link)}" target="_blank" rel="noopener noreferrer">${esc(it.title)}</a><div class="meta"><span class="tag src">${esc(it.srcName)}</span></div></div></div>`).join('') || '<div class="dim">None.</div>';
   $('#sources').innerHTML = S.sources.map(s => `<div><span>${s.ok ? '<span class="up">●</span>' : '<span class="dn">●</span>'} ${esc(s.name)}</span><span class="dim">${s.ok ? s.count + ' items' : esc(s.error || 'failed')}</span></div>`).join('');
@@ -166,6 +167,7 @@ function tick() {
 }
 document.body.addEventListener('click', e => {
   const t = e.target.closest('[data-topic]'); if (t) { S.topic = t.dataset.topic && S.topic !== t.dataset.topic ? t.dataset.topic : null; render(); return; }
+  if (e.target.closest('[data-srcmore]')) { S.srcOpen = !S.srcOpen; render(); return; }
   const s = e.target.closest('[data-src]'); if (s) { S.src = s.dataset.src || null; render(); return; }
   const k = e.target.closest('[data-kw]'); if (k) { S.kws = S.kws.filter(x => x !== k.dataset.kw); LS.set('pulse.kws', S.kws); render(); return; }
   const tk = e.target.closest('[data-sym]'); if (tk) { location.href = '/?sym=' + encodeURIComponent(tk.dataset.sym); return; }
@@ -180,4 +182,4 @@ $('#refresh').onclick = () => { loadPrices(); loadFeeds(); loadWatchNews(); load
 
 S.firstRender = true; tick(); setInterval(tick, 1000);
 loadPrices().then(() => { loadFeeds(); loadWatchNews(); }); loadMovers();
-setInterval(loadFeeds, 120000); setInterval(loadPrices, 60000); setInterval(loadWatchNews, 300000); setInterval(loadMovers, 120000);
+setInterval(loadFeeds, 45000); setInterval(loadPrices, 60000); setInterval(loadWatchNews, 300000); setInterval(loadMovers, 120000);

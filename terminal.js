@@ -11,6 +11,7 @@ const ud = n => n > 0 ? 'up' : n < 0 ? 'dn' : 'd', sg = v => v == null ? '—' :
 const big = n => n == null ? '—' : n >= 1e9 ? (n / 1e9).toFixed(2) + 'B' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(0) + 'K' : String(n);
 const nyFmt = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', weekday: 'short' });
 function ny(d = new Date()) { const p = {}; for (const x of nyFmt.formatToParts(d)) p[x.type] = x.value; const h = +p.hour % 24; return { date: `${p.year}-${p.month}-${p.day}`, min: h * 60 + +p.minute, wd: p.weekday, hms: `${String(h).padStart(2, '0')}:${p.minute}:${p.second}`, hm: `${String(h).padStart(2, '0')}:${p.minute}` }; }
+const nyOff = t => { const d = new Date(t * 1000), p = {}; for (const x of nyFmt.formatToParts(d)) p[x.type] = x.value; return Math.round((Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute, +p.second) - d.getTime()) / 1000); };   // seconds New York is from UTC at that moment, so every chart reads in New York time
 const hm2min = s => { const m = /^(\d\d):(\d\d)$/.exec(s || ''); return m ? +m[1] * 60 + +m[2] : null; };
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : (m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd') + ' ago'; };
 const sleep = ms => new Promise(r => setTimeout(r, ms)), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -20,41 +21,51 @@ const say = (t, c = 'y') => { $('#msg').className = c; $('#msg').textContent = t
 
 const C = { or: '#ff7a3d', bl: '#5aa7ff', pk: '#ff5c8a', gr: '#4be3a0', yl: '#ffd23f', vi: '#b08cff', cy: '#52d6e8', dim: '#55627a', mid: '#93a1b6' };
 const MARKETS = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq 100'], ['DIA', 'Dow'], ['IWM', 'Small caps']];
-const T = { sym: (new URLSearchParams(location.search).get('sym') || LS.get('sym', 'SPY')).toUpperCase(), q: {}, agents: null, news: [], newsMode: 'top', broker: null, pos: [], busy: false, name: '', lastAt: 0, seen: null, watch: {}, auto: null, autoSeen: null };
+const T = { sym: (new URLSearchParams(location.search).get('sym') || LS.get('sym', 'SPY')).toUpperCase(), q: {}, agents: null, news: [], newsMode: 'top', broker: null, pos: [], busy: false, name: '', lastAt: 0, seen: null, watch: {}, auto: null, autoSeen: null, live: null, liveSeq: null, deskRows: 0 };
 const watch = () => LS.get('watch', ['SPY', 'QQQ', 'AAPL', 'NVDA', 'TSLA', 'MSFT', 'AMZN', 'META', 'AMD', 'GOOGL']).filter(s => SYMRE.test(s));
 const ideas = () => { const dis = new Set(LS.get('ideas.dismissed', [])); return (T.agents?.result?.ideas || []).filter(i => !dis.has(i.id)); };
 const universe = () => [...new Set([...(T.agents?.targets?.symbols || []), ...watch(), ...(T.agents?.result?.brief?.added || [])])].slice(0, 44);
 
 // ---------- live log ----------
 const LOG = [];
-function log(tag, html, cls = '', t = Date.now()) { LOG.unshift({ t, tag, html, cls }); if (LOG.length > 90) LOG.pop();
+function log(tag, html, cls = '', t = Date.now()) { LOG.unshift({ t, tag, html, cls }); if (LOG.length > 160) LOG.pop();
   $('#log').innerHTML = LOG.map(l => `<div><span class="d">${ny(new Date(l.t)).hms}</span> <span class="tg ${l.cls}">${esc(l.tag)}</span> ${l.html}</div>`).join(''); }
 
 // ---------- the graph ----------
 const STEPS = ['universe', 'morning', 'quant', 'setups', 'news', 'plan', 'recall', 'rank', 'remember', 'brief'];
-const HUBS = [                                                                  // id, label, kind, x, y (0-1 inside the graph), colour, what it does
-  ['targets', 'YOUR TARGETS', 'src', .04, .10, 'vi', 'The stocks, setups and limits you gave the agents'],
-  ['universe', 'PICK STOCKS', 'agent', .09, .40, 'or', 'Pick the stocks to study'],
-  ['feeds', 'NEWS FEEDS', 'src', .11, .86, 'bl', 'Eight public news feeds, read every 2 minutes'],
-  ['morning', 'READ HEADLINES', 'agent', .23, .67, 'or', 'Read the market headlines since yesterday'],
-  ['prices', 'LIVE PRICES', 'src', .33, .08, 'cy', 'Prices for your stocks, checked every 15 seconds'],
-  ['quant', 'MEASURE CHARTS', 'agent', .34, .31, 'or', 'Measure trend, speed, swings and volume'],
-  ['setups', 'FIND SETUPS', 'agent', .45, .57, 'or', 'Look for the setups you asked for'],
-  ['news', 'READ STOCK NEWS', 'agent', .54, .41, 'or', 'Read recent headlines for each candidate'],
-  ['plan', 'PLAN TRADES', 'agent', .62, .70, 'or', 'Work out a buy level, stop and goal'],
-  ['memory', 'MEMORY', 'src', .69, .14, 'pk', 'Every past idea and how it turned out'],
-  ['recall', 'RECALL THE PAST', 'agent', .71, .50, 'or', 'Look up how ideas like these did before'],
-  ['rank', 'SCORE & RANK', 'agent', .80, .62, 'or', 'Score, sort and keep the best'],
-  ['remember', 'WRITE TO MEMORY', 'agent', .87, .38, 'or', "Write today's ideas into memory"],
-  ['brief', 'NEWS VS CHARTS', 'agent', .95, .17, 'or', 'Compare the news with each chart'],
-  ['ideas', 'IDEAS', 'out', .93, .86, 'gr', 'The ideas that passed, watched against live prices'],
-  ['auto', 'AUTOPILOT', 'out', .70, .92, 'yl', 'Buys ideas on the practice account when you turn it on'],
-  ['acct', 'ACCOUNT', 'out', .50, .92, 'gr', 'Your account and open positions'],
-].map(([id, label, kind, x, y, col, what]) => ({ id, label, kind, x, y, col: C[col], what, state: 'idle', note: '', ms: null, flash: 0, every: 0, next: 0, hot: 0 }));
+const DESK_IDS = ['us', 'sectors', 'rates', 'commodities', 'crypto', 'fx', 'world', 'big'];
+const HUBS = [                                                                  // id, label, kind, x, y (0-1 inside the graph), colour, what it does, label above the hub?
+  ['us', 'US STOCKS', 'desk', .070, .065, 'cy', 'Desk agent: the big US indexes, stock futures and the fear gauge'],
+  ['sectors', 'SECTORS', 'desk', .193, .065, 'cy', 'Desk agent: the eleven slices of the US stock market, plus chip makers', 1],
+  ['rates', 'RATES', 'desk', .316, .065, 'cy', 'Desk agent: what the US government pays to borrow, and how bonds trade'],
+  ['commodities', 'COMMODITIES', 'desk', .439, .065, 'cy', 'Desk agent: oil, gas, metals and crops', 1],
+  ['crypto', 'CRYPTO', 'desk', .562, .065, 'cy', 'Desk agent: the biggest cryptocurrencies, a market that never closes'],
+  ['fx', 'CURRENCIES', 'desk', .685, .065, 'cy', 'Desk agent: the dollar against the other big currencies', 1],
+  ['world', 'WORLD', 'desk', .808, .065, 'cy', 'Desk agent: stock markets in Europe, Asia and Brazil'],
+  ['big', 'BIG NAMES', 'desk', .931, .065, 'cy', 'Desk agent: the largest US companies', 1],
+  ['prices', 'LIVE PRICES', 'src', .50, .27, 'cy', 'Fresh prices: a desk pulls its market every 4 seconds, your stocks every 15'],
+  ['targets', 'YOUR TARGETS', 'src', .04, .375, 'vi', 'The stocks, setups and limits you gave the agents', 1],
+  ['universe', 'PICK STOCKS', 'agent', .09, .592, 'or', 'Pick the stocks to study'],
+  ['feeds', 'NEWSROOM', 'src', .11, .926, 'bl', 'Reads every news source in turn, one about every 1.5 seconds'],
+  ['morning', 'READ HEADLINES', 'agent', .23, .788, 'or', 'Read the market headlines since yesterday'],
+  ['quant', 'MEASURE CHARTS', 'agent', .34, .527, 'or', 'Measure trend, speed, swings and volume'],
+  ['setups', 'FIND SETUPS', 'agent', .45, .716, 'or', 'Look for the setups you asked for'],
+  ['news', 'READ STOCK NEWS', 'agent', .54, .60, 'or', 'Read recent headlines for each candidate'],
+  ['plan', 'PLAN TRADES', 'agent', .62, .81, 'or', 'Work out a buy level, stop and goal'],
+  ['memory', 'MEMORY', 'src', .69, .404, 'pk', 'Every past idea and how it turned out', 1],
+  ['recall', 'RECALL THE PAST', 'agent', .71, .665, 'or', 'Look up how ideas like these did before'],
+  ['rank', 'SCORE & RANK', 'agent', .80, .752, 'or', 'Score, sort and keep the best'],
+  ['remember', 'WRITE TO MEMORY', 'agent', .87, .578, 'or', "Write today's ideas into memory"],
+  ['brief', 'NEWS VS CHARTS', 'agent', .95, .425, 'or', 'Compare the news with each chart', 1],
+  ['ideas', 'IDEAS', 'out', .93, .926, 'gr', 'The ideas that passed, watched against live prices'],
+  ['auto', 'AUTOPILOT', 'out', .70, .97, 'yl', 'Buys ideas on the practice account when you turn it on'],
+  ['acct', 'ACCOUNT', 'out', .50, .97, 'gr', 'Your account and open positions'],
+].map(([id, label, kind, x, y, col, what, up]) => ({ id, label, kind, x, y, col: C[col], what, up: !!up, ld: kind === 'desk' ? 33 : 21, state: 'idle', note: '', em: null, ms: null, flash: 0, every: 0, next: 0, hot: 0 }));
 const HUB = Object.fromEntries(HUBS.map(h => [h.id, h]));
 window.HUB_INFO = id => HUB[id];                                                // the desk helper (helper.js) reads this to explain an agent
 const EDGES = [['targets', 'universe'], ['universe', 'morning'], ['feeds', 'morning'], ['morning', 'quant'], ['prices', 'quant'], ['quant', 'setups'], ['setups', 'news'], ['news', 'plan'], ['plan', 'recall'], ['memory', 'recall'],
-  ['recall', 'rank'], ['rank', 'remember'], ['remember', 'memory', .25], ['remember', 'brief'], ['rank', 'ideas'], ['ideas', 'auto'], ['auto', 'acct']].map(([a, b, bend]) => ({ a: HUB[a], b: HUB[b], bend: bend ?? .12, hot: 0 }));
+  ['recall', 'rank'], ['rank', 'remember'], ['remember', 'memory', .25], ['remember', 'brief'], ['rank', 'ideas'], ['ideas', 'auto'], ['auto', 'acct'],
+  ...DESK_IDS.map((id, i) => ['prices', id, i < 4 ? -.08 : .08])].map(([a, b, bend]) => ({ a: HUB[a], b: HUB[b], bend: bend ?? .12, hot: 0 }));
 const cv = $('#g'), cx = cv.getContext('2d'), G = { W: 0, H: 0, dpr: 1, sats: [], xl: [], pulses: [], sel: null, last: 0, playing: false, signals: 0 };
 let seed = 7; const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
 function resize() { const r = $('#gwrap').getBoundingClientRect(); G.W = r.width; G.H = r.height; G.dpr = Math.min(devicePixelRatio || 1, 2); cv.width = Math.round(G.W * G.dpr); cv.height = Math.round(G.H * G.dpr);
@@ -76,6 +87,7 @@ function rebuild() {                                                            
     cluster('memory', [...real, ...dots.map(d => ({ ...d, kind: 'mem', s: 1.15 }))], 58, { r0: 13, lines: 11, w: .000018 }); }
   cluster('ideas', ideas().map(i => ({ sym: i.sym, kind: 'idea', c: C.gr, s: 3.2, label: `${i.sym} ${i.score}`, tip: `${i.sym} · ${i.setupName} · buy above ${nf(i.trigger)} · stop ${nf(i.stop)} · goal ${nf(i.target)}` })), 32, { r0: 32, w: 0, rot: 2.6 });
   if (B) cluster('brief', B.mentions.slice(0, 8).map(m => ({ sym: m.sym, kind: 'stock', c: m.news === 'good' ? C.gr : m.news === 'bad' ? C.pk : C.mid, s: 2.2, label: m.sym, tip: `${m.sym}: ${m.read}` })), 28, { r0: 28, w: 0, rot: 1.2 });
+  for (const dk of T.live?.desks || []) if (HUB[dk.id]) cluster(dk.id, dk.rows.map(r => ({ sym: r.sym, kind: 'mkt', line: true, ...mktDot(r) })), 19, { r0: 12, w: .00006, dir: DESK_IDS.indexOf(dk.id) % 2 ? -1 : 1 });
   cluster('acct', T.pos.map(p => ({ sym: p.symbol, kind: 'stock', c: p.pl >= 0 ? C.gr : C.pk, s: 3, label: p.symbol, tip: `${p.symbol}: ${p.qty} shares, ${p.pl >= 0 ? '+' : '−'}$${nf(Math.abs(p.pl))}` })), 26, { r0: 26, w: 0 });
   const stock = Object.fromEntries(G.sats.filter(s => s.h.id === 'universe').map(s => [s.sym, s]));
   for (const s of G.sats) if (s.kind === 'news' && s.about && stock[s.about] && G.xl.length < 28) { s.c = '#a9d1ff'; s.s = 1.9; G.xl.push([s, stock[s.about]]); }   // a headline that names one of your stocks is tied to it
@@ -89,6 +101,7 @@ function pulse(a, b, col, n = 1, gap = 140) {                                   
   for (let i = 0; i < n; i++) G.pulses.push({ e, rev, t0: now + i * gap, dur: 850, col: col || e.a.col }); G.signals += n; count(); }
 function spark(hub, n, col) { const now = performance.now(), ss = G.sats.filter(s => s.h.id === hub); for (let i = 0; i < Math.min(n, ss.length); i++) { const s = ss[Math.floor(Math.random() * ss.length)]; s.hot = now + 500 + Math.random() * 900; G.pulses.push({ sat: s, out: true, t0: now + Math.random() * 500, dur: 600, col: col || s.h.col }); } G.signals += Math.min(n, ss.length); }
 function flash(id) { HUB[id].flash = performance.now(); }
+function beam(a, b, col) { const A = HUB[a], B = HUB[b]; if (!A || !B) return; G.pulses.push({ e: { a: A, b: B, bend: .16 }, rev: false, t0: performance.now(), dur: 1300, col }); G.signals++; }   // a signal across the open floor, where no line is drawn
 
 function draw(now) {
   cx.setTransform(G.dpr, 0, 0, G.dpr, 0, 0); cx.clearRect(0, 0, G.W, G.H); cx.lineCap = 'round';
@@ -103,14 +116,14 @@ function draw(now) {
     if (p.e) [x, y] = bez(p.e, k, p.rev); else { x = p.sat.h.px + (p.sat.x - p.sat.h.px) * k; y = p.sat.h.py + (p.sat.y - p.sat.h.py) * k; }
     cx.fillStyle = p.col; cx.globalAlpha = .22; cx.beginPath(); cx.arc(x, y, 6, 0, 7); cx.fill(); cx.globalAlpha = 1; cx.beginPath(); cx.arc(x, y, 2.3, 0, 7); cx.fill(); cx.fillStyle = '#fff'; cx.beginPath(); cx.arc(x, y, 1, 0, 7); cx.fill(); }
   cx.font = '600 9px "JetBrains Mono", ui-monospace, monospace'; cx.textBaseline = 'middle';
-  for (const h of HUBS) { const R = h.kind === 'agent' ? 6.5 : 5.5, g = cx.createRadialGradient(h.px, h.py, 1, h.px, h.py, 22); g.addColorStop(0, h.col + '66'); g.addColorStop(1, h.col + '00'); cx.fillStyle = g; cx.beginPath(); cx.arc(h.px, h.py, 22, 0, 7); cx.fill();
+  for (const h of HUBS) { const ag = h.kind === 'agent' || h.kind === 'desk', R = ag ? 6.5 : 5.5, g = cx.createRadialGradient(h.px, h.py, 1, h.px, h.py, 22); g.addColorStop(0, h.col + '66'); g.addColorStop(1, h.col + '00'); cx.fillStyle = g; cx.beginPath(); cx.arc(h.px, h.py, 22, 0, 7); cx.fill();
     if (h.state === 'work') { cx.strokeStyle = C.yl; cx.lineWidth = 2; for (const o of [0, Math.PI]) { cx.beginPath(); cx.arc(h.px, h.py, 12, now * .008 + o, now * .008 + o + 1.9); cx.stroke(); } }
     const f = (now - h.flash) / 700; if (f >= 0 && f < 1) { cx.strokeStyle = h.col; cx.globalAlpha = 1 - f; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(h.px, h.py, 8 + f * 26, 0, 7); cx.stroke(); cx.globalAlpha = 1; }
     if (h.every && h.next) { const u = clamp(1 - (h.next - Date.now()) / h.every, 0, 1); cx.strokeStyle = h.col; cx.globalAlpha = .7; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(h.px, h.py, 11, -Math.PI / 2, -Math.PI / 2 + u * 6.283); cx.stroke(); cx.globalAlpha = 1; }   // ring fills until its next check
-    cx.fillStyle = h.state === 'fail' ? C.pk : h.col; cx.beginPath(); cx.arc(h.px, h.py, R, 0, 7); cx.fill(); cx.fillStyle = '#0a0d14'; cx.beginPath(); cx.arc(h.px, h.py, h.kind === 'agent' ? 2.2 : 0, 0, 7); cx.fill();
+    cx.fillStyle = h.state === 'fail' ? C.pk : h.col; cx.beginPath(); cx.arc(h.px, h.py, R, 0, 7); cx.fill(); cx.fillStyle = '#0a0d14'; cx.beginPath(); cx.arc(h.px, h.py, ag ? 2.2 : 0, 0, 7); cx.fill();
     if (G.sel === h) { cx.strokeStyle = '#fff'; cx.lineWidth = 1; cx.strokeRect(h.px - 15, h.py - 15, 30, 30); }
-    const w = cx.measureText(h.label).width + 10, ly = h.y < .22 ? h.py - 21 : h.py + 21, lx = clamp(h.px - w / 2, 2, G.W - w - 2);
-    cx.fillStyle = 'rgba(8,11,18,.88)'; cx.fillRect(lx, ly - 7, w, 14); cx.strokeStyle = h.col + (h.state === 'work' ? 'ff' : '88'); cx.lineWidth = 1; cx.strokeRect(lx + .5, ly - 6.5, w - 1, 13); cx.fillStyle = h.state === 'work' ? '#fff' : h.kind === 'agent' ? '#e8eef7' : h.col; cx.textAlign = 'left'; cx.fillText(h.label, lx + 5, ly + .5); }
+    const w = cx.measureText(h.label).width + 10, ly = h.up ? h.py - h.ld : h.py + h.ld, lx = clamp(h.px - w / 2, 2, G.W - w - 2);
+    cx.fillStyle = 'rgba(8,11,18,.88)'; cx.fillRect(lx, ly - 7, w, 14); cx.strokeStyle = h.col + (h.state === 'work' ? 'ff' : '88'); cx.lineWidth = 1; cx.strokeRect(lx + .5, ly - 6.5, w - 1, 13); cx.fillStyle = h.state === 'work' ? '#fff' : ag ? '#e8eef7' : h.col; cx.textAlign = 'left'; cx.fillText(h.label, lx + 5, ly + .5); }
   cx.font = '9px "JetBrains Mono", ui-monospace, monospace'; for (const s of G.sats) if (s.label) { const right = s.x >= s.h.px; cx.textAlign = right ? 'left' : 'right'; cx.fillStyle = s.sym === T.sym ? C.or : '#dfe7f2'; cx.fillText(s.label, s.x + (right ? 6 : -6), s.y); }
 }
 function frame(now) { requestAnimationFrame(frame); if (document.hidden || now - G.last < 32) return; G.last = now; draw(now); }
@@ -133,8 +146,8 @@ function select(h) { G.sel = h; flash(h.id); $('#gsel').innerHTML = `<b>${esc(h.
 // ---------- agent list, pipeline checklist ----------
 const lead = s => (/\d[\d,]*/.exec(s || '') || [''])[0];
 function renderList() {
-  const row = h => `<div class="${h.state} ${G.sel === h ? 'sel' : ''}" data-hub="${h.id}" style="--c:${h.col}"><u></u>${esc(h.label.toLowerCase())}<em>${h.state === 'work' ? '···' : h.state === 'fail' ? '✗' : esc(lead(h.note))}</em></div>`;
-  $('#glist').innerHTML = STEPS.map(id => row(HUB[id])).join('') + '<div class="sep"></div>' + ['prices', 'feeds', 'memory', 'ideas', 'auto', 'acct'].map(id => row(HUB[id])).join('');
+  const row = h => `<div class="${h.state} ${G.sel === h ? 'sel' : ''}" data-hub="${h.id}" style="--c:${h.col}"><u></u>${esc(h.label.toLowerCase())}<em>${h.state === 'work' ? '···' : h.state === 'fail' ? '✗' : esc(h.em ?? lead(h.note))}</em></div>`;
+  $('#glist').innerHTML = DESK_IDS.map(id => row(HUB[id])).join('') + '<div class="sep"></div>' + STEPS.map(id => row(HUB[id])).join('') + '<div class="sep"></div>' + ['prices', 'feeds', 'memory', 'ideas', 'auto', 'acct'].map(id => row(HUB[id])).join('');
 }
 function renderSteps() {
   const r = T.agents?.result, done = STEPS.filter(id => HUB[id].state === 'done').length, mt = T.agents?.targets?.morning_time;
@@ -152,7 +165,7 @@ async function play(r) {                                                        
     await sleep(clamp(s.ms * 1.5, 620, 1500)); Object.assign(h, { state: s.ok ? 'done' : 'fail', note: s.note, ms: s.ms }); flash(s.id);
     log(h.label, `${esc(s.note)} <span class="d">${s.ms} ms</span>`, s.ok ? 'or' : 'pk'); if (!s.ok) break; }
   pulse('rank', 'ideas', C.gr, Math.max(1, r.ideas.length), 110); await sleep(700); flash('ideas');
-  G.playing = false; $('#gState').textContent = 'idle · watching prices and news'; $('#gState').className = 'rt'; renderAgents(); rebuild(); security(T.sym, true);
+  G.playing = false; $('#gState').textContent = liveWord(); $('#gState').className = 'rt'; renderAgents(); rebuild(); security(T.sym, true);
 }
 
 // ---------- prices + the idea watcher ----------
@@ -187,7 +200,7 @@ async function security(sym, quiet) {
   try {
     const [intra, day] = await Promise.all([get(`/api/chart?symbol=${encodeURIComponent(sym)}&interval=5m&range=1d`), get(`/api/chart?symbol=${encodeURIComponent(sym)}&interval=1d&range=1y`)]); if (my !== secSeq) return;
     const ri = intra.chart?.result?.[0], rd = day.chart?.result?.[0]; if (!ri || !rd) throw new Error('No data for ' + sym);
-    const m = ri.meta, off = m.gmtoffset || 0, qi = ri.indicators.quote[0], pts = (ri.timestamp || []).map((t, i) => ({ time: t + off, value: qi.close[i] })).filter(p => p.value != null);
+    const m = ri.meta, off = nyOff((ri.timestamp || []).at(-1) || Date.now() / 1000), qi = ri.indicators.quote[0], pts = (ri.timestamp || []).map((t, i) => ({ time: t + off, value: qi.close[i] })).filter(p => p.value != null);
     const qd = rd.indicators.quote[0], d = (rd.timestamp || []).map((t, i) => ({ h: qd.high[i], l: qd.low[i], c: qd.close[i], v: qd.volume[i] || 0 })).filter(b => b.c != null), c = d.map(b => b.c), L = c.length - 1;
     const price = m.regularMarketPrice ?? c[L], prev = m.chartPreviousClose ?? m.previousClose ?? c[L - 1], chg = (price - prev) / prev * 100; T.q[sym] = { price, prev }; T.name = m.shortName || m.longName || sym;
     $('#sName').textContent = `${T.name} · ${m.exchangeName || ''}`; $('#secAge').textContent = ny().hms; $('#sPx').textContent = nf(price); $('#sPx').className = 'px ' + ud(chg); $('#sChg').innerHTML = `<span class="${ud(chg)}">${price - prev >= 0 ? '+' : ''}${nf(price - prev)} (${pct(chg)})</span>`;
@@ -242,7 +255,7 @@ function renderMem() {
 }
 function renderHead() {
   const r = T.agents?.result, M = r?.memory, b = T.broker, n = ny(), wk = !['Sat', 'Sun'].includes(n.wd), open = b?.clock ? b.clock.is_open : wk && n.min >= 570 && n.min < 960, B = r?.brief, au = T.auto?.on;
-  $('#stS').textContent = universe().length || '—'; $('#stH').textContent = T.news.length || '—'; $('#stI').textContent = r ? ideas().length : '—'; $('#stM').textContent = M ? (M.replayed + M.live).toLocaleString('en-US') : '—';
+  $('#stS').textContent = universe().length || '—'; $('#stH').textContent = (T.live?.stats.headlines || T.news.length || 0).toLocaleString('en-US') || '—'; $('#stI').textContent = r ? ideas().length : '—'; $('#stM').textContent = M ? (M.replayed + M.live).toLocaleString('en-US') : '—';
   $('#status').innerHTML = `MARKET <span class="${open ? 'up' : 'w'}">${open ? 'OPEN' : wk && n.min < 570 ? 'OPENS 09:30 ET' : 'CLOSED'}</span> · NEWS <span class="w">${B ? esc(B.mood.word) : '—'}</span> · AUTOPILOT <span class="${au ? 'up' : 'w'}">${au ? 'ON' : 'off'}</span> · BROKER <span class="w">${b?.connected ? 'Alpaca ' + esc(b.mode) : 'not connected'}</span>`;
   $('#brLine').innerHTML = B ? `<span class="y">MORNING BRIEF</span> ${esc(B.market?.line || '')}${B.topics.length ? ` <span class="d">Talk of the day: ${B.topics.map(([t, c]) => `${esc(t)} ${c}`).join(' · ')}</span>` : ''}` : '';
 }
@@ -266,9 +279,8 @@ function renderBars() {
 }
 function namer(sym, name) { const t = sym.replace(/[^A-Z]/g, ''), res = []; if (t.length >= 3) res.push(new RegExp('(^|[^A-Za-z])' + t + '(?![A-Za-z])')); const w = (name || '').split(/[\s,.]+/)[0] || ''; if (w.length >= 4 && !/^(the|spdr|ishares|invesco|vanguard|advanced|american|general|united|international|first|national|global)$/i.test(w)) res.push(new RegExp('\\b' + w.replace(/[^A-Za-z0-9]/g, '') + '\\b', 'i')); return s => res.some(r => r.test(s)); }
 async function news() {
-  try { const j = await get('/api/feeds'), items = j.items || [], fresh = T.seen ? items.filter(i => !T.seen.has(i.title)) : []; T.news = items; T.seen = new Set(items.map(i => i.title));
-    const h = HUB.feeds, ok = j.sources.filter(s => s.ok).length; h.note = `${items.length} headlines from ${ok} sources`; h.every = 120000; h.next = Date.now() + 120000; flash('feeds'); $('#nwAge').textContent = `${items.length} · ${ok} sources`;
-    if (fresh.length) { log('NEWS', `${fresh.length} new headline${fresh.length === 1 ? '' : 's'}: <span class="w">${esc(fresh[0].title.slice(0, 110))}</span>`, 'vi'); spark('feeds', Math.min(12, fresh.length * 3), '#fff'); }
+  try { const j = await get('/api/feeds?n=400&lite=1'), items = j.items || []; T.news = items; const h = HUB.feeds, ok = j.sources.filter(s => s.ok).length;
+    h.note = `${(T.live?.stats.headlines || items.length).toLocaleString('en-US')} headlines from ${ok} sources`; $('#nwAge').textContent = `${ok} sources · newest ${items[0]?.t ? ago(items[0].t) : '—'}`;
     renderNews(); renderHead(); renderList(); rebuild();
   } catch (e) { HUB.feeds.note = 'news not reachable'; $('#nwAge').textContent = 'offline'; }
 }
@@ -365,10 +377,52 @@ document.addEventListener('click', e => {
 });
 window.addEventListener('storage', () => { renderAccount(); renderIdeas(); renderList(); });
 
+// ---------- the live room: market desks and the newsroom (live.js on the server) ----------
+const mpx = r => r.unit === 'pt' ? r.px.toFixed(2) + '%' : nf(r.px, r.px < 2 ? 4 : 2), mchg = r => r.unit === 'pt' ? `${r.chg >= 0 ? '+' : '−'}${Math.abs(r.chg).toFixed(2)} pt` : pct(r.chg).replace('-', '−');
+const mtip = r => `${r.label}: ${mpx(r)}, ${r.chg >= 0 ? 'up' : 'down'} ${r.unit === 'pt' ? Math.abs(r.chg).toFixed(2) + ' of a point' : Math.abs(r.chg).toFixed(2) + '%'} since the last close. ${r.live ? 'Trading now' : 'Closed'}, last price ${ny(new Date(r.t)).hm} ET.`;
+const mktDot = r => ({ c: Math.abs(r.chg) < .004 ? C.mid : r.chg > 0 ? C.gr : C.pk, s: 2.3, tip: mtip(r) });
+const liveWord = () => { const st = T.live?.stats; return st ? `live · ${st.desks} desks · ${st.prices} prices · ${st.ok}/${st.sources} news sources` : 'starting the desks…'; };
+function renderDesks() {
+  const L = T.live; if (!L) return; const now = Date.now();
+  $('#desks').innerHTML = L.desks.map(dk => { const h = HUB[dk.id], work = h?.state === 'work', age = dk.at ? Math.max(0, Math.round((now - dk.at) / 1000)) : null;
+    return `<div class="dk ${work ? 'work' : ''} ${dk.live ? 'live' : ''}" data-desk="${dk.id}" data-tip="${esc(`${dk.name} desk. ${dk.what}. ${dk.line || 'First look coming up.'}`)}"><h4><u></u>${esc(dk.name)}<em>${work ? 'checking…' : dk.error ? 'no answer' : age == null ? 'waiting' : dk.live ? `live · ${age}s` : `closed · ${age}s`}</em></h4>` +
+      dk.rows.map(r => `<div class="r" data-sym="${esc(r.sym)}" title="${esc(mtip(r))}" data-tip="${esc(mtip(r))}"><span>${esc(r.label)}</span><b class="${Math.abs(r.chg) < .004 ? 'd' : ud(r.chg)}">${mchg(r)}</b></div>`).join('') +
+      `<div class="ln">${dk.error ? `<span class="dn">${esc(dk.error)}</span>` : esc(dk.line)}</div>` +
+      (dk.heads[0] ? `<a class="hd" href="${esc(dk.heads[0].link)}" target="_blank" rel="noopener" title="${esc(dk.heads[0].title)}" data-tip="${esc(`The newest of ${dk.n} headlines about this market in the last 12 hours: ${dk.heads[0].title} (${dk.heads[0].srcName}).`)}">${dk.n} headlines · ${esc(dk.heads[0].title)}</a>` : '') + '</div>'; }).join('');
+  const st = L.stats, last = [...L.sources].sort((a, b) => b.at - a.at)[0];
+  $('#dkAge').textContent = `${st.prices} prices · each desk again every ${Math.round(st.cycle / 1000)} s`;
+  $('#dkNews').innerHTML = `<span class="tg">NEWSROOM</span> ${last?.at ? `just read <span class="w">${esc(last.name)}</span> (${last.count} headlines${last.fresh ? `, <span class="up">${last.fresh} new</span>` : ''}) · ` : ''}${st.ok}/${st.sources} sources answering · ${st.headlines.toLocaleString('en-US')} headlines on file · newest ${st.newest ? ago(st.newest) : '—'} <span class="d">· free prices: crypto and currencies are live, futures and overseas indexes run 10 to 20 minutes late, US stocks update during market hours</span>`;
+  $('#stA').textContent = STEPS.length + L.desks.length; $('#stSrc').textContent = `${st.ok}/${st.sources}`; $('#stMk').textContent = st.prices || '—';
+}
+async function live() {
+  try {
+    const first = T.liveSeq == null, j = await get('/api/live?since=' + (T.liveSeq || 0)); T.liveSeq = j.seq; T.live = j; const fresh = []; let reads = 0;
+    for (const dk of j.desks) { const h = HUB[dk.id]; if (!h || !dk.at) continue; const top = [...dk.rows].sort((a, b) => (b.unit === 'pt' ? Math.abs(b.chg) * 20 : Math.abs(b.chg)) - (a.unit === 'pt' ? Math.abs(a.chg) * 20 : Math.abs(a.chg)))[0];
+      h.note = dk.error || dk.line; h.em = dk.error ? '✗' : top ? mchg(top) : null; h.every = j.stats.cycle; h.next = dk.at + j.stats.cycle; if (h.state === 'idle') h.state = dk.error ? 'fail' : 'done'; }
+    if (first) log('LIVE ROOM', `${j.stats.desks} market desks and a newsroom reading <span class="w">${j.stats.sources} sources</span> are on. Each line below is something that just happened.`, 'cy');
+    else for (const e of j.events) {
+      if (e.kind === 'desk') { const h = HUB[e.id]; if (!h) continue; h.state = 'work'; pulse('prices', e.id, C.cy, 2); spark(e.id, 5, '#fff');
+        setTimeout(() => { h.state = e.error ? 'fail' : 'done'; flash(e.id); renderList(); renderDesks(); }, 1000);
+        log(e.name + ' DESK', e.error ? `<span class="dn">${esc(e.error)}</span>` : `${esc(e.line)}${e.hot?.length ? ` <span class="y">Big move: ${esc(e.hot.slice(0, 3).join(', '))}.</span>` : ''} <span class="d">${e.n} prices · ${e.heads} headlines · ${e.ms} ms</span>`, e.error ? 'pk' : 'cy', e.t); }
+      else if (e.kind === 'news') fresh.push(e);
+      else if (e.kind === 'read') { reads++; if (e.ok) spark('feeds', e.fresh ? 6 : 2, e.fresh ? '#fff' : C.bl); }
+      else if (e.kind === 'lap') log('NEWSROOM', `first pass done: ${e.ok} of ${e.total} sources answered, <span class="w">${e.headlines.toLocaleString('en-US')} headlines</span> on file`, 'vi', e.t);
+    }
+    if (reads) flash('feeds');
+    for (const e of fresh.slice(0, 4)) { log(e.srcName.toUpperCase(), `<a href="${esc(e.link)}" target="_blank" rel="noopener" class="w">${esc(e.title.slice(0, 130))}</a>${e.desks.length ? ` <span class="d">→ ${e.desks.map(id => HUB[id]?.label.toLowerCase()).join(', ')}</span>` : ''}`, 'vi', e.t); for (const id of e.desks.slice(0, 2)) beam('feeds', id, '#a9d1ff'); }
+    if (fresh.length > 4) log('NEWSROOM', `and ${fresh.length - 4} more new headlines`, 'vi');
+    if (fresh.length) news();
+    const rows = j.desks.reduce((a, dk) => a + dk.rows.length, 0);
+    if (rows !== T.deskRows) { T.deskRows = rows; rebuild(); } else { const by = {}; for (const dk of j.desks) for (const r of dk.rows) by[r.sym] = r; for (const s of G.sats) if (s.kind === 'mkt' && by[s.sym]) Object.assign(s, mktDot(by[s.sym])); }
+    if (!G.playing) { $('#gState').textContent = liveWord(); $('#gState').className = 'rt'; }
+    renderDesks(); renderHead(); renderList();
+  } catch (e) { $('#dkAge').textContent = 'live room not reachable'; }
+}
+
 // ---------- go ----------
 setInterval(() => { $('#clock').textContent = ny().hms + ' ET'; }, 1000);
-log('START', 'home screen opened: watching prices every 15 s and news every 2 min', 'cy');
-$('#gState').textContent = 'idle · watching prices and news'; renderList(); renderSteps(); security(T.sym);
-agents().then(() => { quotes(); morning(); }); news(); broker(); autoPoll(); setInterval(autoPoll, 10000);
-setInterval(quotes, 15000); setInterval(() => security(T.sym, true), 60000); setInterval(news, 120000); setInterval(broker, 20000);
+log('START', 'home screen opened', 'cy');
+$('#gState').textContent = liveWord(); renderList(); renderSteps(); security(T.sym);
+agents().then(() => { quotes(); morning(); }); live().then(news); setInterval(live, 2500); broker(); autoPoll(); setInterval(autoPoll, 10000);
+setInterval(quotes, 15000); setInterval(() => security(T.sym, true), 60000); setInterval(news, 30000); setInterval(broker, 20000);
 setInterval(async () => { await agents(); await morning(); const m = T.agents?.targets?.auto_minutes, r = T.agents?.result; if (m > 0 && !T.busy && !G.playing && (!r || Date.now() - r.at > m * 60000)) runResearch(); }, 60000);
