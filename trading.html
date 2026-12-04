@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Live Trading · Trader Workstation</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#080b12;--line:#1c2535;--line2:#3a4a66;--text:#d5deea;--dim:#5f6d84;--mid:#93a1b6;--or:#ff7a3d;--bl:#5aa7ff;--pk:#ff5c8a;--gr:#4be3a0;--yl:#ffd23f;--vi:#b08cff;--cy:#52d6e8}
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{color:var(--text);font:11.5px/1.45 'JetBrains Mono',ui-monospace,Menlo,monospace;padding:12px;min-height:100vh;
+  background:radial-gradient(60% 50% at 30% 20%,rgba(90,167,255,.07),transparent 70%),radial-gradient(50% 45% at 80% 70%,rgba(255,122,61,.05),transparent 70%),var(--bg);background-attachment:fixed}
+a{color:inherit;text-decoration:none}
+.up{color:var(--gr)}.dn{color:var(--pk)}.w{color:#fff}.d{color:var(--dim)}.m{color:var(--mid)}.y{color:var(--yl)}.o{color:var(--or)}
+.hdr{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.brand{background:var(--or);color:#120803;font-weight:800;padding:4px 10px 3px;line-height:1.15;letter-spacing:.06em}
+.brand small{display:block;font-size:8.5px;font-weight:600;letter-spacing:.14em;opacity:.75}
+.ttl{font-weight:800;letter-spacing:.1em;color:#fff}.ttl span{color:var(--or)}
+.ttl small{display:block;font-weight:400;color:var(--dim);letter-spacing:.06em;font-size:10px}
+.stats{margin-left:auto;display:flex;gap:22px;flex-wrap:wrap}
+.stats div{font-size:20px;font-weight:800;line-height:1.05;color:#fff;transition:color .4s}.stats div.up{color:var(--gr)}.stats div.dn{color:var(--pk)}.stats div.off{color:var(--dim)}
+.stats small{display:block;font-size:8.5px;font-weight:400;letter-spacing:.14em;color:var(--dim)}
+.cmdrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.k{font:inherit;font-size:10px;font-weight:600;letter-spacing:.08em;background:transparent;color:var(--mid);border:1px solid var(--line2);padding:5px 9px;cursor:pointer;white-space:nowrap}
+.k:hover{color:#fff;border-color:var(--mid)}.k.on{border-color:var(--gr);color:var(--gr)}.k.go{border-color:var(--or);color:var(--or)}
+#clock{color:#fff;white-space:nowrap}#msg{color:var(--yl);font-size:10.5px;min-width:0;transition:opacity .5s}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:10px}
+.pn{position:relative;border:1px solid var(--line);padding:9px 11px 10px;min-width:0;display:flex;flex-direction:column;background-color:rgba(12,16,26,.82);
+  background-image:linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2)),linear-gradient(var(--line2),var(--line2));
+  background-repeat:no-repeat;background-origin:border-box;background-size:12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px,12px 1px,1px 12px;
+  background-position:left top,left top,right top,right top,left bottom,left bottom,right bottom,right bottom}
+.ph{display:flex;align-items:center;gap:8px;margin-bottom:7px;white-space:nowrap;overflow:hidden;font-size:10px;letter-spacing:.1em}
+.ph i{font-style:normal;font-weight:800;color:#0a0d14;padding:0 5px;background:var(--k,var(--or))}
+.ph b{color:#fff}.ph span{color:var(--dim);letter-spacing:.04em}.ph .rt{margin-left:auto;color:var(--mid)}
+.c8{grid-column:span 8}.c4{grid-column:span 4}.c12{grid-column:span 12}.r2{grid-row:span 2}
+.scroll{overflow:auto;min-height:0;flex:1}
+::-webkit-scrollbar{width:5px;height:5px}::-webkit-scrollbar-thumb{background:#2a3650}
+.none{padding:18px 4px;color:var(--dim);text-align:center;line-height:1.7}
+.sub{margin:11px 0 4px;font-size:9.5px;letter-spacing:.12em;color:var(--dim)}
+.tag{display:inline-block;font-size:9px;letter-spacing:.08em;border:1px solid var(--line2);color:var(--mid);padding:0 5px;font-weight:400}.tag.au{border-color:var(--or);color:var(--or)}
+
+/* 01 the agents at work: five agents on one line, with pulses running between them */
+#now{font-size:12.5px;line-height:1.6;color:var(--text);margin:2px 0 12px}#now b{color:#fff;font-weight:600}
+.line{display:flex;align-items:flex-start;gap:0}
+.ag{flex:0 0 17%;min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:3px;--c:var(--mid)}
+.orb{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:radial-gradient(circle,color-mix(in srgb,var(--c) 22%,transparent),transparent 68%);transition:box-shadow .5s,border-color .5s,opacity .5s;opacity:.55}
+.orb::after{content:'';width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 10px var(--c)}
+.ag.work .orb{opacity:1;border-color:var(--c);box-shadow:0 0 18px color-mix(in srgb,var(--c) 45%,transparent)}
+.ag.work .orb::after{animation:beat 1.6s ease-in-out infinite}
+.ag.flash .orb{animation:flash .9s ease-out}
+.orb svg{position:absolute;inset:-1px;width:46px;height:46px;transform:rotate(-90deg)}.orb circle{fill:none;stroke:var(--c);stroke-width:2;stroke-linecap:round;stroke-dasharray:138.2;stroke-dashoffset:138.2}
+.ag b{color:#fff;letter-spacing:.12em;font-size:10.5px;margin-top:4px}.ag small{color:var(--dim);font-size:9.5px;letter-spacing:.04em}
+.ag p{font-size:10.5px;line-height:1.45;color:var(--mid);min-height:46px;padding:0 4px}.ag p b{font-size:inherit;letter-spacing:0;font-weight:600;margin:0}
+.wire{flex:1 1 0;height:1px;margin-top:23px;position:relative;background:repeating-linear-gradient(90deg,var(--line2) 0 4px,transparent 4px 8px);min-width:14px}
+.wire s{position:absolute;top:-3px;left:0;width:7px;height:7px;border-radius:50%;background:var(--c,var(--or));box-shadow:0 0 10px var(--c,var(--or));opacity:0}
+.wire.run s{animation:flow 2.6s linear infinite}.wire.shot s{animation:flow .9s ease-in 1}
+@keyframes flow{0%{left:0;opacity:0}12%{opacity:1}88%{opacity:1}100%{left:calc(100% - 7px);opacity:0}}
+@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.5)}}
+@keyframes flash{0%{box-shadow:0 0 0 0 var(--c)}100%{box-shadow:0 0 0 22px transparent}}
+
+/* 02 waiting to buy: one lane per idea, the dot is the price, the tall mark is the buy level */
+.lanes{display:flex;flex-direction:column}
+.lane{display:grid;grid-template-columns:118px minmax(120px,1fr) 176px 124px;gap:12px;align-items:center;padding:8px 0 7px;border-bottom:1px dotted var(--line);opacity:0;transform:translateY(4px);transition:opacity .5s,transform .5s;cursor:pointer}
+.lane.in{opacity:1;transform:none}.lane:hover{background:rgba(255,255,255,.03)}
+.lane .who b{color:#fff;font-size:13px;font-weight:800}.lane .who i{font-style:normal;color:var(--or);margin-left:6px;font-weight:600}.lane .who small{display:block;color:var(--dim);font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rail{position:relative;height:6px;background:linear-gradient(90deg,rgba(255,92,138,.32),rgba(255,255,255,.06) 30%,rgba(255,255,255,.06) 55.56%,rgba(75,227,160,.42) 55.56%,rgba(75,227,160,.42) 83.33%,rgba(255,210,63,.16) 83.33%)}
+.rail u{position:absolute;top:-5px;left:55.56%;width:1px;height:16px;background:var(--gr)}
+.rail s{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;margin-left:-6px;left:var(--p,0%);background:var(--c,#fff);box-shadow:0 0 10px var(--c,#fff);transition:left 1.2s cubic-bezier(.2,.8,.2,1),background .4s}
+.marks{position:relative;height:13px;margin-top:4px;font-size:9px;color:var(--dim);white-space:nowrap}
+.marks span{position:absolute;top:0}.marks .mb{left:55.56%;transform:translateX(-50%);color:var(--gr)}.marks .mr{right:0}
+.lane .px{text-align:right}.lane .px b{color:#fff;font-size:13px;font-weight:800;transition:color .5s}.lane .px b.up{color:var(--gr)}.lane .px b.dn{color:var(--pk)}.lane .px small{display:block;color:var(--mid);font-size:10px;white-space:nowrap}
+.chip{justify-self:end;font-size:9.5px;letter-spacing:.08em;font-weight:600;border:1px solid var(--line2);color:var(--mid);padding:2px 7px;white-space:nowrap}
+.lane.near .chip{border-color:var(--or);color:var(--or);animation:glow 1.4s ease-in-out infinite}
+.lane.buy .chip,.lane.bought .chip{border-color:var(--gr);color:#06130d;background:var(--gr)}
+.lane.ran .chip,.lane.thin .chip,.lane.small .chip,.lane.budget .chip{border-color:var(--yl);color:var(--yl)}.lane.off .chip{border-color:var(--pk);color:var(--pk)}
+.lane.off .who b,.lane.ran .who b{color:var(--mid)}
+@keyframes glow{0%,100%{box-shadow:0 0 0 0 rgba(255,122,61,.0)}50%{box-shadow:0 0 12px 0 rgba(255,122,61,.55)}}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:9.5px;color:var(--dim);margin-top:8px}.key i{display:inline-block;width:14px;height:5px;margin-right:5px;vertical-align:middle}
+
+/* 03 in a trade */
+.pos{display:grid;grid-template-columns:118px minmax(120px,1fr) 124px 176px;gap:12px;align-items:center;padding:9px 0 8px;border-bottom:1px dotted var(--line);opacity:0;transition:opacity .5s;cursor:pointer}
+.pos.in{opacity:1}.pos:hover{background:rgba(255,255,255,.03)}
+.pos .who b{color:#fff;font-size:13px;font-weight:800}.pos .who small{display:block;color:var(--dim);font-size:9.5px;margin-top:2px}
+.trk{position:relative;height:6px;background:linear-gradient(90deg,rgba(255,92,138,.5),rgba(255,255,255,.07) var(--e,50%),rgba(75,227,160,.5))}
+.trk u{position:absolute;top:-4px;width:1px;height:14px;background:var(--mid);left:var(--e,50%)}
+.trk s{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;margin-left:-6px;left:var(--p,50%);background:var(--c,#fff);box-shadow:0 0 10px var(--c,#fff);transition:left 1.2s cubic-bezier(.2,.8,.2,1),background .4s}
+.trl{display:flex;justify-content:space-between;font-size:9.5px;margin-top:5px;gap:10px;white-space:nowrap}
+.pos .px{text-align:right}.pos .px b{font-size:15px;font-weight:800}.pos .px small{display:block;color:var(--mid);font-size:10px;white-space:nowrap}
+.pos .nx{justify-self:end;text-align:right;font-size:10px;color:var(--mid);line-height:1.5}
+.fin{display:grid;grid-template-columns:118px 1fr auto;gap:12px;padding:4px 0;border-bottom:1px dotted #131a27;font-size:10.5px}.fin b{color:#fff}
+
+/* 04 the live tape */
+#beat{display:flex;gap:8px;align-items:center;padding:5px 7px;margin-bottom:6px;border:1px solid var(--line);font-size:10.5px;color:var(--mid);line-height:1.45}
+#beat i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--dim)}#beat.live i{background:var(--gr);box-shadow:0 0 8px var(--gr);animation:beat 1.6s ease-in-out infinite}
+#tape div{display:grid;grid-template-columns:74px 1fr;gap:8px;padding:3px 0;border-bottom:1px dotted #131a27;font-size:10.5px;line-height:1.5}
+#tape div:first-child{animation:drop .5s ease-out}
+#tape div>span:first-child{color:var(--dim);white-space:nowrap}#tape div.q{color:var(--dim)}
+.tg{font-weight:600}.tg.gr{color:var(--gr)}.tg.pk{color:var(--pk)}.tg.bl{color:var(--bl)}.tg.yl{color:var(--yl)}.tg.or{color:var(--or)}.tg.dm{color:var(--dim)}
+@keyframes drop{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+.foot{margin-top:10px;font-size:10px;color:var(--dim);line-height:1.6}
+#ask{display:none;position:fixed;inset:110px 0 auto 0;margin:auto;width:min(560px,92vw);background:#0a0e17;border:1px solid var(--gr);padding:16px 18px;z-index:10;box-shadow:0 0 0 9999px rgba(0,0,0,.66);line-height:1.6}#ask.on{display:block}#ask b{color:#fff}#ask b.o{color:var(--or);letter-spacing:.08em}
+@media(max-width:1000px){.c8,.c4,.c12{grid-column:span 12}.r2{grid-row:auto;order:2}.stats{margin-left:0}}
+@media(max-width:640px){.line{flex-wrap:wrap;gap:10px 0}.ag{flex-basis:50%}.wire{display:none}.ag p{min-height:0}
+  .lane,.pos{grid-template-columns:96px 1fr 104px}.lane .chip,.pos .nx{grid-column:1/-1;justify-self:start;text-align:left}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hdr">
+  <div class="brand">TRADER WORKSTATION<small>LIVE TRADING</small></div>
+  <div class="ttl">LIVE TRADING <span>·</span> <span id="acctName" style="color:#fff">…</span><small>watch the agents find, buy, hold and sell · practice money only</small></div>
+  <div class="stats" data-tip="The live scoreboard: whether Autopilot is on, how many ideas it is watching, how many trades are open, how many trades it has made today out of its daily limit, today's gain or loss, and how long until it looks at the prices again.">
+    <div id="stAw"><small>AUTOPILOT</small><span id="stA">—</span></div><div><small>WATCHING</small><span id="stW">—</span></div><div><small>IN A TRADE</small><span id="stO">—</span></div>
+    <div><small>TRADES TODAY</small><span id="stN">—</span></div><div id="stDw"><small>TODAY</small><span id="stD">—</span></div><div><small>NEXT LOOK</small><span id="stK">—</span></div>
+  </div>
+</div>
+<div class="cmdrow">
+  <button class="k" id="kAuto" data-tip="The Autopilot switch. On: it buys the agents' ideas on your Alpaca practice account when a price climbs above its buy level, inside the limits in your Rules. It asks before it turns on. Practice money only.">○ AUTOPILOT: OFF</button>
+  <a class="k" href="/terminal">AGENTS</a><a class="k" href="/">PLAN A TRADE</a><a class="k" href="/book">TRADE BOOK</a><a class="k" href="/quant">QUANT LAB</a><a class="k" href="/pulse">MARKET PULSE</a>
+  <span id="msg"></span><span id="clock" style="margin-left:auto">--:--:-- ET</span>
+</div>
+<div class="grid">
+  <div class="pn c12" data-tip="The five trading agents, in the order the work moves. A glowing circle is an agent at work right now. A dot running along a line is work being handed to the next agent."><div class="ph"><i>01</i><b>THE AGENTS AT WORK</b><span>· left to right: find, watch, buy, hold, sell</span><span class="rt" id="mkt"></span></div>
+    <div id="now">Looking at the market…</div>
+    <div class="line" id="line">
+      <div class="ag" id="aScout" style="--c:var(--bl)" data-tip="The Scout. It studies the stocks, looks for the setups you asked for, and hands over ideas: a buy level, a stop and a goal for each. It runs again every so often while the app is open."><div class="orb"></div><b>SCOUT</b><small>finds the ideas</small><p>—</p></div>
+      <i class="wire" id="w1" style="--c:var(--bl)"><s></s></i>
+      <div class="ag" id="aWatch" style="--c:var(--or)" data-tip="The Watcher. It checks the price of every idea, over and over. The ring around it is the countdown to the next look."><div class="orb"><svg viewBox="0 0 46 46"><circle id="ring" cx="23" cy="23" r="22"/></svg></div><b>WATCHER</b><small>checks every price</small><p>—</p></div>
+      <i class="wire" id="w2" style="--c:var(--or)"><s></s></i>
+      <div class="ag" id="aBuy" style="--c:var(--gr)" data-tip="The Buyer. When a price climbs above its buy level, and the trade fits every limit in your Rules, it sends the buy order to Alpaca with the stop and the goal attached. One order per look."><div class="orb"></div><b>BUYER</b><small>buys above the buy level</small><p>—</p></div>
+      <i class="wire" id="w3" style="--c:var(--gr)"><s></s></i>
+      <div class="ag" id="aMind" style="--c:var(--yl)" data-tip="The Minder. Once a trade is on, the stop (sell to limit the loss) and the goal (sell to take the gain) wait at Alpaca. Whichever the price touches first ends the trade."><div class="orb"></div><b>MINDER</b><small>holds with a stop and a goal</small><p>—</p></div>
+      <i class="wire" id="w4" style="--c:var(--yl)"><s></s></i>
+      <div class="ag" id="aClose" style="--c:var(--pk)" data-tip="The Closer. Near the end of the day it sells whatever Autopilot still holds, so nothing is carried overnight."><div class="orb"></div><b>CLOSER</b><small>sells before the close</small><p>—</p></div>
+    </div></div>
+  <div class="pn c8" data-tip="Every idea the agents are waiting on. The dot is the price right now. The tall green mark is the buy level: Autopilot buys only when the dot climbs past it into the green zone. Past the green zone the price has already run too far, and it will not chase."><div class="ph" style="--k:var(--or)"><i>02</i><b>WAITING TO BUY</b><span>· the dot is the price now · closest to its buy level first</span><span class="rt" id="wAge"></span></div>
+    <div class="lanes" id="lanes"></div><div class="none" id="lanesNone" style="display:none"></div>
+    <div class="key"><span><i style="background:rgba(255,92,138,.45)"></i>near its stop</span><span><i style="background:rgba(255,255,255,.14)"></i>waiting</span><span><i style="background:rgba(75,227,160,.55)"></i>buy zone</span><span><i style="background:rgba(255,210,63,.3)"></i>ran too far: no chasing</span><span>prices can run a little late</span></div></div>
+  <div class="pn c4 r2" data-tip="The live tape: everything the agents do, newest first. Each price check, each idea that gets close, every buy and every sell, with the time in New York."><div class="ph" style="--k:var(--cy)"><i>04</i><b>LIVE TAPE</b><span>· what the agents are doing, newest first</span></div>
+    <div id="beat"><i></i><span id="beatT">waiting for the first look…</span></div>
+    <div class="scroll" style="max-height:640px"><div id="tape"></div></div></div>
+  <div class="pn c8" data-tip="Trades that are on right now. The dot is the price, between the stop on the left and the goal on the right. The gain or loss keeps moving until the trade is sold."><div class="ph" style="--k:var(--gr)"><i>03</i><b>IN A TRADE NOW</b><span>· the dot is the price, between the stop and the goal</span><span class="rt" id="oSum"></span></div>
+    <div id="open"></div><div class="none" id="openNone" style="display:none"></div>
+    <div id="doneWrap" style="display:none"><div class="sub">FINISHED TODAY · BOUGHT AND SOLD</div><div id="done"></div></div></div>
+</div>
+<div class="foot" id="foot">Educational, not financial advice. Autopilot trades the Alpaca practice account only, with pretend money; it cannot trade real money. Free prices can be late, so a buy can come a little after the price crosses its level.</div>
+<div id="ask"><b class="o" id="askT"></b><div id="askText" style="margin:10px 0 14px"></div><button class="k go" id="askYes"></button> <button class="k" id="askNo">NOT NOW</button></div>
+<script src="/trading.js"></script>
+<script src="/helper.js"></script>
+</body>
+</html>

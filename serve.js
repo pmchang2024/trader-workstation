@@ -7,7 +7,8 @@ const FILES = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['ap
   '/agents-ui.js': ['agents-ui.js', 'text/javascript; charset=utf-8'],
   '/quant': ['quant.html', 'text/html; charset=utf-8'], '/quant.js': ['quant.js', 'text/javascript; charset=utf-8'],
   '/terminal': ['terminal.html', 'text/html; charset=utf-8'], '/terminal.js': ['terminal.js', 'text/javascript; charset=utf-8'],
-  '/book': ['book.html', 'text/html; charset=utf-8'], '/book.js': ['book.js', 'text/javascript; charset=utf-8'], '/ledger.js': ['ledger.js', 'text/javascript; charset=utf-8'] };
+  '/book': ['book.html', 'text/html; charset=utf-8'], '/book.js': ['book.js', 'text/javascript; charset=utf-8'], '/ledger.js': ['ledger.js', 'text/javascript; charset=utf-8'],
+  '/trading': ['trading.html', 'text/html; charset=utf-8'], '/trading.js': ['trading.js', 'text/javascript; charset=utf-8'] };
 
 // ---------- news for one stock (Yahoo's public feed for a ticker, cached 2 minutes). Market-wide news and the market desks live in live.js. ----------
 const cache = new Map();

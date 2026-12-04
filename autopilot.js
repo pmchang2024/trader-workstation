@@ -14,7 +14,8 @@ const money = n => n.toLocaleString('en-US', { minimumFractionDigits: 2, maximum
 
 const readLog = () => { try { const j = JSON.parse(fs.readFileSync(FILE, 'utf8')); return Array.isArray(j.log) ? j.log : []; } catch { return []; } };
 const saveLog = () => { try { fs.mkdirSync(broker.DIR, { recursive: true, mode: 0o700 }); fs.writeFileSync(FILE, JSON.stringify({ log: A.log.slice(-300) })); } catch (e) { console.log('[autopilot] could not save the log: ' + e.message); } };
-const A = { on: false, state: '', cfg: null, minScore: 70, dismissed: new Set(), busy: false, lastTick: 0, events: [], log: readLog() };
+const A = { on: false, state: '', cfg: null, minScore: 70, dismissed: new Set(), busy: false, lastTick: 0, events: [], log: readLog(),
+  watch: [], watchAt: 0, gate: false, held: new Set(), equity: null, near: new Set(), was: new Map(), peeking: false };   // what it sees right now, for the Live Trading page
 const todays = () => { const d = ny().date; return A.log.filter(x => x.date === d); };
 
 // the Rules sent by the page, with safe defaults and bounds
@@ -30,11 +31,50 @@ const limits = (c, minScore) => ({ minScore, trades: Math.min(c.max_trades_per_d
 
 function event(kind, text, extra) { A.events.push({ t: Date.now(), kind, text, ...extra }); if (A.events.length > 60) A.events.shift(); console.log(`[autopilot] ${kind}: ${text}`); }
 const set = s => { A.state = s; };
-function stop(why) { if (!A.on) return; A.on = false; A.state = ''; event('off', why); }
+const hold = s => { A.gate = false; set(s); };                                  // a reason it is not buying right now (market closed, outside the hours, a limit reached)
+function stop(why) { if (!A.on) return; A.on = false; A.gate = false; A.state = ''; event('off', why); }
 async function quotes(syms) {                                                   // last price for each symbol (Yahoo, can be delayed)
   const r = await fetch(`${Y}/v8/finance/spark?symbols=${syms.map(encodeURIComponent).join(',')}&range=1d&interval=5m`, { headers: { 'User-Agent': 'Mozilla/5.0', Accept: 'application/json' }, signal: AbortSignal.timeout(10000) });
   if (!r.ok) throw new Error('prices not available (HTTP ' + r.status + ')'); const j = await r.json(), out = {};
   for (const [k, d] of Object.entries(j || {})) { const p = (d?.close || []).filter(x => x != null).at(-1); if (p > 0) out[k] = p; } return out;
+}
+
+// What Autopilot sees for each idea at these prices, and what it would do. Pure: it places nothing.
+function look(ideas, q, x) {
+  const cfg = x.cfg, used = x.usedRisk;
+  return ideas.map(i => {
+    const p = q[i.sym], row = { id: i.id, sym: i.sym, name: i.name || i.sym, setup: i.setupName || i.setup || '', score: i.score, trigger: i.trigger, stop: i.stop, target: i.target, risk: i.risk,
+      chase: Math.round((i.trigger + i.risk * .5) * 100) / 100, price: p > 0 ? p : null, gap: p > 0 ? p / i.trigger - 1 : null };
+    const is = (verdict, why) => ({ ...row, verdict, why });
+    if (!(p > 0)) return is('noprice', 'no price yet');
+    if (p <= i.stop) return is('off', 'fell under its stop: this idea is off');
+    if (p < i.trigger) return is('wait', 'not above its buy level yet');
+    if (p > i.trigger + i.risk * .5) return is('ran', 'ran past its buy level too fast: not chasing it');
+    const rps = p - i.stop, rr = (i.target - p) / rps; if (rr < cfg.min_reward_risk) return is('thin', 'too little left to gain for the risk');
+    const qty = Math.min(Math.floor(cfg.max_loss_per_trade_usd / rps), Math.floor(Math.min(cfg.budget, x.equity) * Math.min(cfg.max_position_pct, HARD_POSITION_PCT) / 100 / p), Math.floor(cfg.max_order_usd / p)), maxLoss = qty * rps;
+    if (qty < 1 || qty * p < cfg.min_order_usd) return is('small', 'too small to trade inside your limits');
+    if (used + maxLoss > cfg.max_daily_loss_usd) return is('budget', 'would go over the loss limit for today');
+    return { ...is('buy', 'above its buy level'), qty, maxLoss };
+  });
+}
+const pick = (r, cfg, mine, held) => { const blocked = new Set(cfg.blocked.split(/[\s,]+/).filter(Boolean).map(s => s.toUpperCase()));
+  return (r?.ideas || []).filter(i => i.score >= A.minScore && !A.dismissed.has(i.id) && !mine.has(i.sym) && !held.has(i.sym) && !blocked.has(i.sym)).slice(0, 20); };
+function seen(rows) {                                                            // remember what was seen, and say so when an idea gets close or drops out
+  for (const r of rows) { const was = A.was.get(r.id);
+    if (A.on && r.verdict === 'wait' && r.gap > -.003 && !A.near.has(r.id)) { A.near.add(r.id); event('near', `${r.sym} is within 0.3% of its buy level ($${money(r.trigger)})`, { sym: r.sym }); }
+    if (r.verdict === 'wait' && r.gap < -.008) A.near.delete(r.id);
+    if (A.on && was && was !== r.verdict && (r.verdict === 'ran' || r.verdict === 'off')) event(r.verdict, `${r.sym} ${r.why}`, { sym: r.sym });
+    A.was.set(r.id, r.verdict); }
+  if (A.was.size > 400) A.was = new Map([...A.was].slice(-200));
+  A.watch = rows; A.watchAt = Date.now();
+}
+// A fresh look for the Live Trading page between trading checks, and while Autopilot is off or outside its hours. Read-only.
+async function peek() {
+  if (A.peeking || A.busy || Date.now() - A.watchAt < 9000) return; A.peeking = true;
+  try { const cfg = A.cfg || clean({}), today = todays(), cands = pick(await agents.latest(), cfg, new Set(today.map(x => x.sym)), A.held);
+    const rows = cands.length ? look(cands, await quotes(cands.map(i => i.sym)), { cfg, equity: A.equity ?? cfg.budget, usedRisk: today.reduce((t, x) => t + x.maxLoss, 0) }) : [];
+    if (!A.busy) seen(rows);
+  } catch (e) {} finally { A.peeking = false; }
 }
 
 async function tick() {
@@ -43,50 +83,48 @@ async function tick() {
     const c = broker.load(); if (!c) return stop('Autopilot stopped: Alpaca is not connected.');
     if (c.mode !== 'paper') return stop('Autopilot stopped: the broker is not on a paper account.');
     const st = await broker.statusOf(c), cfg = A.cfg, now = ny(), today = todays(), mine = new Set(today.map(x => x.sym));
-    if (!st.clock) return set('waiting: could not read the market clock');
-    if (!st.clock.is_open) return set('waiting for the market to open');
+    A.equity = st.account.equity;
+    if (!st.clock) return hold('waiting: could not read the market clock');
+    if (!st.clock.is_open) return hold('waiting for the market to open');
     const shift = Math.max(0, 960 - ny(new Date(st.clock.next_close)).min), at = k => hm(cfg[k]) - shift;   // the exchange's own clock: rule times move earlier on an early close
-    const pos = await broker.positionsOf(c);
+    const pos = await broker.positionsOf(c); A.held = new Set(pos.map(p => p.symbol));
     if (now.min >= at('flat_by')) {
       for (const p of pos.filter(p => mine.has(p.symbol))) { await broker.closeSymbol(c, p.symbol); event('flat', `flat-by ${cfg.flat_by} ET: sold ${p.symbol}`, { sym: p.symbol }); }
-      return set('flat for the day');
+      return hold('flat for the day');
     }
-    if (now.min < at('no_entries_before')) return set(`waiting for ${cfg.no_entries_before} ET`);
-    if (now.min > at('no_entries_after')) return set('entry window closed · managing open trades');
+    if (now.min < at('no_entries_before')) return hold(`waiting for ${cfg.no_entries_before} ET`);
+    if (now.min > at('no_entries_after')) return hold('entry window closed · managing open trades');
     const cap = Math.min(cfg.max_trades_per_day, HARD_TRADES), acct = st.account, dayPL = acct.equity - acct.last_equity;
-    if (today.length >= cap) return set(`daily trade limit reached (${cap})`);
-    if (dayPL <= -cfg.max_daily_loss_usd) return set(`daily loss limit hit ($${money(-dayPL)}): no new trades`);
-    const r = await agents.latest(); if (!r || Date.now() - r.at > 30 * 36e5) return set('ideas are stale: run the agents');
-    const usedRisk = today.reduce((t, x) => t + x.maxLoss, 0), blocked = new Set(cfg.blocked.split(/[\s,]+/).filter(Boolean).map(s => s.toUpperCase())), held = new Set(pos.map(p => p.symbol));
-    const cands = (r.ideas || []).filter(i => i.score >= A.minScore && !A.dismissed.has(i.id) && !mine.has(i.sym) && !held.has(i.sym) && !blocked.has(i.sym)).slice(0, 20);
-    if (!cands.length) return set(`no ideas scoring ${A.minScore}+ left to watch`);
-    const q = await quotes(cands.map(i => i.sym));
-    for (const i of cands) {
-      const p = q[i.sym]; if (!(p > 0)) continue;
-      if (p < i.trigger || p <= i.stop) continue;                              // not above its buy level yet
-      if (p > i.trigger + i.risk * .5) continue;                                // already ran: don't chase
-      const rps = p - i.stop, rr = (i.target - p) / rps; if (rr < cfg.min_reward_risk) continue;
-      const qty = Math.min(Math.floor(cfg.max_loss_per_trade_usd / rps), Math.floor(Math.min(cfg.budget, acct.equity) * Math.min(cfg.max_position_pct, HARD_POSITION_PCT) / 100 / p), Math.floor(cfg.max_order_usd / p)), maxLoss = qty * rps;
-      if (qty < 1 || qty * p < cfg.min_order_usd || usedRisk + maxLoss > cfg.max_daily_loss_usd) continue;
-      const o = await broker.placeOrder(c, { symbol: i.sym, qty, stop: i.stop, target: i.target, ref: p, auto: true }); if (o.error) throw new Error(o.error);
-      A.log.push({ date: now.date, sym: i.sym, qty, entry: p, stop: i.stop, target: i.target, maxLoss, score: i.score, id: o.order.id, t: Date.now() }); saveLog();
-      event('buy', `bought ${qty} ${i.sym} near $${money(p)} · stop ${money(i.stop)} · goal ${money(i.target)} · max loss $${money(maxLoss)} · idea score ${i.score}`, { sym: i.sym, qty });
-      return set(`bought ${i.sym} · watching ${cands.length - 1} more`);      // one order per check
+    if (today.length >= cap) return hold(`daily trade limit reached (${cap})`);
+    if (dayPL <= -cfg.max_daily_loss_usd) return hold(`daily loss limit hit ($${money(-dayPL)}): no new trades`);
+    const r = await agents.latest(); if (!r || Date.now() - r.at > 30 * 36e5) return hold('ideas are stale: run the agents');
+    A.gate = true;
+    const usedRisk = today.reduce((t, x) => t + x.maxLoss, 0), cands = pick(r, cfg, mine, A.held);
+    if (!cands.length) { seen([]); return set(`no ideas scoring ${A.minScore}+ left to watch`); }
+    const rows = look(cands, await quotes(cands.map(i => i.sym)), { cfg, equity: acct.equity, usedRisk }); seen(rows);
+    const b = rows.find(x => x.verdict === 'buy');                               // the first idea, best score first, that is above its buy level and fits every limit
+    if (b) {
+      const o = await broker.placeOrder(c, { symbol: b.sym, qty: b.qty, stop: b.stop, target: b.target, ref: b.price, auto: true }); if (o.error) throw new Error(o.error);
+      A.log.push({ date: now.date, sym: b.sym, qty: b.qty, entry: b.price, stop: b.stop, target: b.target, maxLoss: b.maxLoss, score: b.score, id: o.order.id, t: Date.now() }); saveLog();
+      event('buy', `bought ${b.qty} ${b.sym} near $${money(b.price)} · stop ${money(b.stop)} · goal ${money(b.target)} · max loss $${money(b.maxLoss)} · idea score ${b.score}`, { sym: b.sym, qty: b.qty });
+      A.held.add(b.sym); b.verdict = 'bought'; b.why = 'bought just now';
+      return set(`bought ${b.sym} · watching ${cands.length - 1} more`);      // one order per check
     }
     set(`watching ${cands.length} idea${cands.length === 1 ? '' : 's'}: ${cands.slice(0, 4).map(i => `${i.sym} > ${money(i.trigger)}`).join(', ')}`);
   } catch (e) { set('error: ' + e.message); event('error', e.message); }
   finally { A.busy = false; A.lastTick = Date.now(); }
 }
-setInterval(tick, 20000);
+const EVERY = 20000; setInterval(tick, EVERY);
 
-const pub = () => { const c = broker.load(); return { on: A.on, state: A.state, connected: !!c, mode: c ? c.mode : null, minScore: A.minScore, limits: A.cfg ? limits(A.cfg, A.minScore) : null, today: todays(), events: A.events.slice(-40), lastTick: A.lastTick }; };
+const pub = () => { const c = broker.load(); return { on: A.on, state: A.state, connected: !!c, mode: c ? c.mode : null, minScore: A.minScore, limits: A.cfg ? limits(A.cfg, A.minScore) : null, today: todays(), events: A.events.slice(-40), lastTick: A.lastTick,
+  buying: A.on && A.gate, every: EVERY, watch: A.watch, watchAt: A.watchAt }; };
 
 async function handle(req, res, u, port) {
   const { send, readBody } = broker;
   if (req.method === 'OPTIONS' || !broker.trusted(req, port)) { send(res, 403, { error: 'forbidden' }); return true; }
   const route = u.pathname.slice('/api/auto/'.length), post = req.method === 'POST';
   try {
-    if (route === 'status') return send(res, 200, pub()), true;
+    if (route === 'status') { if (u.searchParams.get('live')) { const p = peek(); if (!A.watchAt) await p; } return send(res, 200, pub()), true; }   // ?live=1: the Live Trading page is open, so keep the look fresh
     if (route === 'check' && post) {                                            // what turning it on would mean, without turning it on
       const b = await readBody(req), c = broker.load();
       return send(res, 200, { connected: !!c, mode: c ? c.mode : null, on: A.on, limits: limits(clean(b.cfg), cleanScore(b.minScore)) }), true;
@@ -105,4 +143,4 @@ async function handle(req, res, u, port) {
     send(res, 404, { error: 'unknown autopilot route' }); return true;
   } catch (e) { send(res, e.status && e.status < 500 ? 400 : 502, { error: e.message }); return true; }
 }
-module.exports = { handle };
+module.exports = { handle, _test: { look, clean } };

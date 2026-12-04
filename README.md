@@ -32,6 +32,16 @@ The ten research agents (pick stocks, read headlines, measure charts, and so on)
 
 For the Alpaca account the numbers come from Alpaca's own record of fills (`ledger.js`, route `/api/broker/book`): shares are matched first in, first out, and the total is the account value minus the money put in. The paper trades kept in the Workstation show as a second account when there are any. The page only reads; it cannot place, change or cancel an order. Alpaca's practice account has pretend money, simulated fills and no fees, so real results would be a little lower. Educational, not financial advice.
 
+## Live Trading
+`/trading` (the LIVE TRADING button on every page, or type `LIVE` on the Agents page) shows the agents trading as it happens:
+
+- **The agents at work**: five agents in a row, in the order the work moves. The Scout finds ideas, the Watcher checks prices (the ring is the countdown to its next look), the Buyer buys, the Minder holds with a stop and a goal, the Closer sells before the close. A glowing circle is an agent at work; a dot running along a line is work handed on.
+- **Waiting to buy**: one lane per idea. The dot is the price now and the tall green mark is the buy level. Autopilot buys only when the dot climbs past the mark into the green zone; past the green zone the price has run too far and it does not chase.
+- **In a trade now**: each open trade with its price between the stop and the goal, and the trades finished today.
+- **Live tape**: every look at the prices, every idea that gets close, every buy and every sell, newest first.
+
+Everything on it is real: `autopilot.js` records what it saw at each look (`/api/auto/status`), and the trades come from Alpaca's own record. With Autopilot off the agents still look at prices, so the page shows what would be bought, but nothing is. The page has one switch, the Autopilot button, which asks first and works on the practice account only. Free prices can be late. Educational, not financial advice.
+
 ## Autopilot (practice account only)
 `autopilot.js` runs inside the local server, so there is one Autopilot no matter which page is open. Turn it on or off from the Agents page (the AUTOPILOT button, the box in the Ideas panel, or the `AUTO` command) or from the Workstation; it asks first. When on, it buys the agents' ideas on the Alpaca **paper** account when a price climbs above its buy level, with the stop and goal attached, inside the limits in your Rules, and sells its own positions before the close. It is always off when the app starts, stops when the app quits, and refuses to start on a live account.
 

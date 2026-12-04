@@ -346,7 +346,7 @@ async function toggleAuto(want) {
 // ---------- command line ----------
 function run(text) {
   const parts = text.trim().toUpperCase().split(/\s+/).filter(Boolean); if (!parts.length) return;
-  const VERB = { T: 'TRADE', TRADE: 'TRADE', WS: 'TRADE', Q: 'QUANT', QUANT: 'QUANT', N: 'NEWS', NEWS: 'NEWS', TOP: 'TOP', RUN: 'RUN', HELP: 'HELP', '?': 'HELP', HOME: 'HOME', ADD: 'ADD', DEL: 'DEL', BOOK: 'BOOK', TRADES: 'BOOK' };
+  const VERB = { T: 'TRADE', TRADE: 'TRADE', WS: 'TRADE', Q: 'QUANT', QUANT: 'QUANT', N: 'NEWS', NEWS: 'NEWS', TOP: 'TOP', RUN: 'RUN', HELP: 'HELP', '?': 'HELP', HOME: 'HOME', ADD: 'ADD', DEL: 'DEL', BOOK: 'BOOK', TRADES: 'BOOK', LIVE: 'LIVE', TRADING: 'LIVE', FLOOR: 'LIVE' };
   let sym = null, verb = null;
   if (parts[0] === 'AUTO' || parts[0] === 'AUTOPILOT') return toggleAuto(parts[1]);
   if (/^[1-9]$/.test(parts[0])) { const i = ideas()[+parts[0] - 1]; if (!i) return say('No idea number ' + parts[0], 'dn'); return location.href = `/?sym=${encodeURIComponent(i.sym)}&idea=${encodeURIComponent(i.id)}`; }
@@ -359,6 +359,7 @@ function run(text) {
     case 'NEWS': T.newsMode = 'sym'; if (sym) security(sym); else renderNews(); return;
     case 'TOP': T.newsMode = 'top'; return renderNews();
     case 'BOOK': return location.href = '/book';
+    case 'LIVE': return location.href = '/trading';
     case 'RUN': return runResearch();
     case 'HELP': return $('#help').classList.toggle('on');
     case 'HOME': T.newsMode = 'top'; return security('SPY');
