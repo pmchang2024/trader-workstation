@@ -139,6 +139,8 @@ function render() {
 }
 
 // ---------- gain and loss over time ----------
+const themeTok = (name, fallback) => (window.NAV && NAV.tok ? NAV.tok(name, fallback) : fallback);   // theme colours (tron.css tokens), else this page's own
+const THEME_UP = themeTok('gain', '#4be3a0'), THEME_DN = themeTok('loss', '#ff5c8a');
 const cv = $('#curve'), cx = cv.getContext('2d'); let geo = null;
 function draw() {
   const b = B.book; if (!b) return; const r = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
@@ -147,9 +149,9 @@ function draw() {
   const P = b.curve, L = 10, R = w - 84, T = 16, Bt = h - 12, vs = P.map(p => p.v), lo = Math.min(0, ...vs), hi = Math.max(0, ...vs), pad = Math.max((hi - lo) * .18, 4);
   const t0 = P[0].t, t1 = P.at(-1).t, X = t => L + (t1 > t0 ? (t - t0) / (t1 - t0) : 1) * (R - L), Y = v => Bt - (v - lo + pad) / (hi - lo + 2 * pad) * (Bt - T);
   cx.font = '10px JetBrains Mono, monospace'; cx.textBaseline = 'middle'; cx.lineWidth = 1;
-  for (let i = 0; i <= 4; i++) { const v = lo - pad + (hi - lo + 2 * pad) * i / 4; cx.strokeStyle = '#141b29'; cx.beginPath(); cx.moveTo(L, Y(v)); cx.lineTo(R, Y(v)); cx.stroke(); cx.fillStyle = '#5f6d84'; cx.fillText(sgn(Math.round(v * 100) / 100), R + 8, Y(v)); }
-  cx.strokeStyle = '#3a4a66'; cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(L, Y(0)); cx.lineTo(R, Y(0)); cx.stroke(); cx.setLineDash([]);
-  const end = P.at(-1), col = end.v > 0 ? '#4be3a0' : end.v < 0 ? '#ff5c8a' : '#93a1b6', last = P.at(-2);
+  for (let i = 0; i <= 4; i++) { const v = lo - pad + (hi - lo + 2 * pad) * i / 4; cx.strokeStyle = themeTok('ch-grid', '#141b29'); cx.beginPath(); cx.moveTo(L, Y(v)); cx.lineTo(R, Y(v)); cx.stroke(); cx.fillStyle = themeTok('ch-text', '#5f6d84'); cx.fillText(sgn(Math.round(v * 100) / 100), R + 8, Y(v)); }
+  cx.strokeStyle = themeTok('ch-edge', '#3a4a66'); cx.setLineDash([2, 4]); cx.beginPath(); cx.moveTo(L, Y(0)); cx.lineTo(R, Y(0)); cx.stroke(); cx.setLineDash([]);
+  const end = P.at(-1), col = end.v > 0 ? THEME_UP : end.v < 0 ? THEME_DN : '#93a1b6', last = P.at(-2);
   // the finished part: a step at each sale
   const path = () => { cx.beginPath(); cx.moveTo(X(t0), Y(0)); for (let i = 1; i < P.length - 1; i++) { cx.lineTo(X(P[i].t), Y(P[i - 1].v)); cx.lineTo(X(P[i].t), Y(P[i].v)); } };
   path(); cx.lineTo(X(t1), Y(end.v)); cx.lineTo(X(t1), Y(0)); cx.closePath();
@@ -157,7 +159,7 @@ function draw() {
   cx.shadowColor = col; cx.shadowBlur = 8; cx.strokeStyle = col; cx.lineWidth = 1.8; cx.lineJoin = 'round'; path(); cx.stroke();
   // the part still open: from the last sale to right now
   cx.setLineDash([5, 4]); cx.beginPath(); cx.moveTo(X(last.t), Y(last.v)); cx.lineTo(X(t1), Y(end.v)); cx.stroke(); cx.setLineDash([]); cx.shadowBlur = 0;
-  for (let i = 1; i < P.length - 1; i++) { if (P[i].hold) continue; const d = P[i].v - P[i - 1].v; cx.fillStyle = d >= 0 ? '#4be3a0' : '#ff5c8a'; cx.beginPath(); cx.arc(X(P[i].t), Y(P[i].v), 3, 0, 7); cx.fill(); }
+  for (let i = 1; i < P.length - 1; i++) { if (P[i].hold) continue; const d = P[i].v - P[i - 1].v; cx.fillStyle = d >= 0 ? THEME_UP : THEME_DN; cx.beginPath(); cx.arc(X(P[i].t), Y(P[i].v), 3, 0, 7); cx.fill(); }
   const k = (performance.now() % 1600) / 1600; cx.strokeStyle = col; cx.globalAlpha = 1 - k; cx.lineWidth = 1.5; cx.beginPath(); cx.arc(X(t1), Y(end.v), 4 + k * 12, 0, 7); cx.stroke(); cx.globalAlpha = 1;
   cx.fillStyle = col; cx.beginPath(); cx.arc(X(t1), Y(end.v), 4, 0, 7); cx.fill();
   cx.fillStyle = '#fff'; cx.font = '800 12px JetBrains Mono, monospace'; cx.textAlign = 'right'; cx.fillText(sgn(end.v) + '  now', X(t1) - 10, Math.max(T, Y(end.v) - 14)); cx.textAlign = 'left';

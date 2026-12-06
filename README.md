@@ -26,6 +26,8 @@ Every page has the same **MENU** button at the top left (`nav.js`). It drops dow
 
 The bottom of the menu switches the look between **Tron** (black, glowing cyan lines on a moving grid, orange for the main buttons; `tron.css`) and **Classic** (the look from before). The switch changes colours only and is remembered on this Mac.
 
+The Tron look is a theme, not a set of per-page patches. Its colours are tokens at the top of section 2 of `tron.css` (background, glass panel, text, cyan and orange accents, gain green and loss red, chart grid and axis colours). Pages read them through CSS variables; the charts (Lightweight Charts, Plotly and the hand-drawn ones) read the same tokens through `NAV.tok()`, so switching the look redraws the page. Panels are see-through glass with faint scan lines; pop-ups are frosted. The moving parts (grid floor, the light on the header, the band of light on key panels) only change `transform` and `opacity`, so they do not compete with price updates, and they stop when the Mac is set to reduce motion. It changes how things look only: no trading logic, data or layout.
+
 ## Trade Book
 `/book` (TRADE BOOK in the menu, or type `BOOK` on the Agents page) shows every trade and what it gained or lost:
 

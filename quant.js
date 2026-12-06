@@ -24,14 +24,17 @@ async function bars(sym, range) {
 const rets = b => b.slice(1).map((x, i) => x.c / b[i].c - 1);
 
 // ---------- plot theme ----------
-const AX = t => ({ title: { text: t, font: { size: 11 } }, gridcolor: 'rgba(120,150,205,.22)', zerolinecolor: 'rgba(120,150,205,.4)', color: '#93a1b6', showbackground: false });
-const L3 = (x, y, z, cam) => ({ paper_bgcolor: 'rgba(0,0,0,0)', font: { color: '#d5deea', family: 'JetBrains Mono, ui-monospace, monospace', size: 10.5 }, margin: { l: 0, r: 0, t: 0, b: 0 }, showlegend: false,
+const themeTok = (name, fallback) => (window.NAV && NAV.tok ? NAV.tok(name, fallback) : fallback);   // theme colours (tron.css tokens), else this page's own
+const THEME_UP = themeTok('gain', '#4be3a0'), THEME_DN = themeTok('loss', '#ff5c8a');
+const TRON = !!(window.NAV && NAV.look() === 'tron'), FONT_C = themeTok('ch-font', '#d5deea');
+const AX = t => ({ title: { text: t, font: { size: 11 } }, gridcolor: TRON ? 'rgba(24,231,255,.2)' : 'rgba(120,150,205,.22)', zerolinecolor: TRON ? 'rgba(24,231,255,.45)' : 'rgba(120,150,205,.4)', color: themeTok('ch-text', '#93a1b6'), showbackground: false });
+const L3 = (x, y, z, cam) => ({ paper_bgcolor: 'rgba(0,0,0,0)', font: { color: FONT_C, family: 'JetBrains Mono, ui-monospace, monospace', size: 10.5 }, margin: { l: 0, r: 0, t: 0, b: 0 }, showlegend: false,
   scene: { xaxis: AX(x), yaxis: AX(y), zaxis: AX(z), camera: { eye: cam || { x: 1.55, y: -1.55, z: 0.95 } }, aspectmode: 'manual', aspectratio: { x: 1.3, y: 1.1, z: 0.75 } } });
 const CFG = { displayModeBar: false, responsive: true, plotGlPixelRatio: Math.max(2, Math.min(3, (window.devicePixelRatio || 1) * 1.5)) };   // draw the 3D charts at extra resolution so edges stay crisp
-const CB = t => ({ thickness: 8, len: .6, x: .98, tickfont: { size: 9, color: '#a3b0c2' }, title: { text: t, font: { size: 9, color: '#a3b0c2' } }, outlinewidth: 0 });
-const GLASS = [[0, '#0f1626'], [.22, '#27458c'], [.48, '#5aa7ff'], [.74, '#4be3a0'], [1, '#ffd23f']];
-const HEAT = [[0, '#0f1626'], [.32, '#5b3fa6'], [.6, '#ff5c8a'], [.84, '#ff7a3d'], [1, '#ffd23f']];
-const RG = [[0, '#ff5c8a'], [.5, '#2c3650'], [1, '#4be3a0']];
+const CB = t => ({ thickness: 8, len: .6, x: .98, tickfont: { size: 9, color: themeTok('ch-text', '#a3b0c2') }, title: { text: t, font: { size: 9, color: themeTok('ch-text', '#a3b0c2') } }, outlinewidth: 0 });
+const GLASS = TRON ? [[0, '#001018'], [.22, '#07495c'], [.5, '#18e7ff'], [.78, '#a5f8ff'], [1, '#ffffff']] : [[0, '#0f1626'], [.22, '#27458c'], [.48, '#5aa7ff'], [.74, '#4be3a0'], [1, '#ffd23f']];
+const HEAT = [[0, TRON ? '#001018' : '#0f1626'], [.32, '#5b3fa6'], [.6, '#ff5c8a'], [.84, '#ff7a3d'], [1, '#ffd23f']];
+const RG = [[0, THEME_DN], [.5, TRON ? '#0c3a48' : '#2c3650'], [1, THEME_UP]];
 
 // soften a grid (rows × cols) with a 1-2-1 blur, skipping empty cells; more passes = flowier
 function blur(z, passes = 1) {
@@ -107,7 +110,7 @@ function monteCarlo(sym, b) {
   const q5 = band(.05), q50 = band(.5), q95 = band(.95), T = Array.from({ length: H + 1 }, (_, t) => t), line = (y, col, name) => ({ type: 'scatter3d', mode: 'lines', x: T, y, z: T.map(() => 0), line: { color: col, width: 6 }, name, hovertemplate: `${name}: $%{y:.2f}<br>day %{x}<extra></extra>` });
   const F = refine(xs, ys, zs, 4, 1, 0);
   Plotly.react('mcPlot', [{ type: 'surface', x: F.x, y: F.y, z: F.z, colorscale: GLASS, colorbar: CB('likelihood'), ...LIGHT,
-    hovertemplate: 'day %{x}<br>price $%{y:.2f}<br>%{z:.0f}% as likely as the top price that day<extra></extra>' }, line(q95, '#4be3a0', 'high (95%)'), line(q50, '#ffffff', 'middle'), line(q5, '#ff5c8a', 'low (5%)')],
+    hovertemplate: 'day %{x}<br>price $%{y:.2f}<br>%{z:.0f}% as likely as the top price that day<extra></extra>' }, line(q95, THEME_UP, 'high (95%)'), line(q50, '#ffffff', 'middle'), line(q5, THEME_DN, 'low (5%)')],
     L3('trading days ahead', 'price $', 'how likely'), CFG);
   const up = fin.filter(x => x > p0).length / N; $('#mcN').textContent = N.toLocaleString('en-US');
   $('#mcRes').innerHTML = `Starting at <b>$${nf(p0)}</b>, the middle run ends at <b>$${nf(q50[H])}</b> in about 3 months. 9 out of 10 runs ended between <b class="dn">$${nf(q5[H])}</b> and <b class="up">$${nf(q95[H])}</b>. <b>${(up * 100).toFixed(0)}%</b> of runs ended higher than today.`;
@@ -163,8 +166,8 @@ function portfolio(names, data, rf) {
     `<tr><td class="dim">each alone</td>${names.map((n, i) => `<td class="dim">${pc(mu[i], 0)}</td>`).join('')}<td></td><td></td><td></td></tr>`;
   // correlation
   const sdv = cov.map((r, i) => Math.sqrt(r[i])), C = cov.map((r, i) => r.map((v, j) => v / (sdv[i] * sdv[j])));
-  Plotly.react('coPlot', [{ type: 'heatmap', x: names, y: names, z: C, zmin: -1, zmax: 1, colorscale: [[0, '#ff5c8a'], [.5, '#111827'], [1, '#4be3a0']], colorbar: CB(''), text: C.map(r => r.map(v => v.toFixed(2))), texttemplate: k <= 10 ? '%{text}' : '', textfont: { size: 9 }, hovertemplate: '%{y} & %{x}: %{z:.2f}<extra></extra>' }],
-    { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: { color: '#d5deea', family: 'JetBrains Mono, ui-monospace, monospace', size: 10 }, margin: { l: 50, r: 10, t: 6, b: 40 }, yaxis: { autorange: 'reversed' } }, CFG);
+  Plotly.react('coPlot', [{ type: 'heatmap', x: names, y: names, z: C, zmin: -1, zmax: 1, colorscale: [[0, THEME_DN], [.5, TRON ? '#04161d' : '#111827'], [1, THEME_UP]], colorbar: CB(''), text: C.map(r => r.map(v => v.toFixed(2))), texttemplate: k <= 10 ? '%{text}' : '', textfont: { size: 9 }, hovertemplate: '%{y} & %{x}: %{z:.2f}<extra></extra>' }],
+    { paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)', font: { color: FONT_C, family: 'JetBrains Mono, ui-monospace, monospace', size: 10 }, margin: { l: 50, r: 10, t: 6, b: 40 }, yaxis: { autorange: 'reversed' } }, CFG);
   let hi = [null, null, -2], lo = [null, null, 2], sum = 0, cnt = 0; for (let i = 0; i < k; i++) for (let j = i + 1; j < k; j++) { const v = C[i][j]; sum += v; cnt++; if (v > hi[2]) hi = [names[i], names[j], v]; if (v < lo[2]) lo = [names[i], names[j], v]; }
   const avg = sum / cnt;
   $('#coRes').innerHTML = `On average your stocks move together at <b>${avg.toFixed(2)}</b> (${avg > .6 ? 'very alike: they will mostly rise and fall together' : avg > .35 ? 'fairly alike' : 'well spread out'}). Most alike: <b>${esc(hi[0])} & ${esc(hi[1])}</b> (${hi[2].toFixed(2)}). Least alike: <b>${esc(lo[0])} & ${esc(lo[1])}</b> (${lo[2].toFixed(2)}).`;

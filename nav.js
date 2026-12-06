@@ -6,6 +6,8 @@
   const KEY = 'tws.look', root = document.documentElement;
   const look = () => { try { return JSON.parse(localStorage.getItem(KEY)) === 'classic' ? 'classic' : 'tron'; } catch (e) { return 'tron'; } };
   root.classList.toggle('tron', look() === 'tron');
+  // A theme colour by name (the --tokens at the top of tron.css), or the page's own colour when the look does not set one.
+  const tok = (name, fallback) => getComputedStyle(root).getPropertyValue('--' + name).trim() || fallback;
 
   const ICON = {
     agents: '<circle cx="5" cy="6" r="2.2"/><circle cx="19" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M7.2 6h9.6M6.2 7.9l4.7 8.2M17.8 7.9l-4.7 8.2"/>',
@@ -38,9 +40,9 @@
   }
   function setLook(v) {
     v = v === 'classic' ? 'classic' : 'tron';
+    if (v === look()) return;
     try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {}
-    root.classList.toggle('tron', v === 'tron'); paint();
-    window.dispatchEvent(new Event('resize'));   // charts and canvases re-measure after the look changes
+    location.reload();   // charts pick their colours when they are made, so the page is drawn again in the new look
   }
   // Read-only: is Autopilot on? Shown as a green dot on the menu button so it is visible from every page.
   function ping() {
@@ -96,6 +98,6 @@
     }, true);
     paint(); ping(); setInterval(ping, 60000);
   }
-  window.NAV = { open, close, toggle, look, setLook, pages: PAGES.map(p => ({ path: p[0], name: p[2], what: p[3] })) };
+  window.NAV = { open, close, toggle, look, setLook, tok, pages: PAGES.map(p => ({ path: p[0], name: p[2], what: p[3] })) };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
 })();

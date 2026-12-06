@@ -19,7 +19,8 @@ const get = async (u, own) => { const r = await fetch(u, own ? { headers: { 'X-T
 const post = async (u, body) => { const r = await fetch(u, { method: 'POST', headers: { 'X-TWS': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) }); const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || 'HTTP ' + r.status); return j; };
 const say = (t, c = 'y') => { $('#msg').className = c; $('#msg').textContent = t; clearTimeout(say.t); say.t = setTimeout(() => $('#msg').textContent = '', 6000); };
 
-const C = { or: '#ff7a3d', bl: '#5aa7ff', pk: '#ff5c8a', gr: '#4be3a0', yl: '#ffd23f', vi: '#b08cff', cy: '#52d6e8', dim: '#55627a', mid: '#93a1b6' };
+const themeTok = (name, fallback) => (window.NAV && NAV.tok ? NAV.tok(name, fallback) : fallback);   // theme colours (tron.css tokens), else this page's own
+const C = { or: '#ff7a3d', bl: themeTok('ch-blue', '#5aa7ff'), pk: themeTok('loss', '#ff5c8a'), gr: themeTok('gain', '#4be3a0'), yl: '#ffd23f', vi: '#b08cff', cy: themeTok('ch-line', '#52d6e8'), dim: '#55627a', mid: '#93a1b6' };
 const MARKETS = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq 100'], ['DIA', 'Dow'], ['IWM', 'Small caps']];
 const T = { sym: (new URLSearchParams(location.search).get('sym') || LS.get('sym', 'SPY')).toUpperCase(), q: {}, agents: null, news: [], newsMode: 'top', broker: null, pos: [], busy: false, name: '', lastAt: 0, seen: null, watch: {}, auto: null, autoSeen: null, live: null, liveSeq: null, deskRows: 0 };
 const watch = () => LS.get('watch', ['SPY', 'QQQ', 'AAPL', 'NVDA', 'TSLA', 'MSFT', 'AMZN', 'META', 'AMD', 'GOOGL']).filter(s => SYMRE.test(s));
@@ -205,8 +206,8 @@ async function security(sym, quiet) {
     const qd = rd.indicators.quote[0], d = (rd.timestamp || []).map((t, i) => ({ h: qd.high[i], l: qd.low[i], c: qd.close[i], v: qd.volume[i] || 0 })).filter(b => b.c != null), c = d.map(b => b.c), L = c.length - 1;
     const price = m.regularMarketPrice ?? c[L], prev = m.chartPreviousClose ?? m.previousClose ?? c[L - 1], chg = (price - prev) / prev * 100; T.q[sym] = { price, prev }; T.name = m.shortName || m.longName || sym;
     $('#sName').textContent = `${T.name} · ${m.exchangeName || ''}`; $('#secAge').textContent = ny().hms; $('#sPx').textContent = nf(price); $('#sPx').className = 'px ' + ud(chg); $('#sChg').innerHTML = `<span class="${ud(chg)}">${price - prev >= 0 ? '+' : ''}${nf(price - prev)} (${pct(chg)})</span>`;
-    if (!chart) { chart = LightweightCharts.createChart($('#chart'), { layout: { background: { color: 'transparent' }, textColor: '#5f6d84', fontFamily: 'JetBrains Mono, monospace', fontSize: 10 }, grid: { vertLines: { color: '#121927' }, horzLines: { color: '#121927' } },
-      rightPriceScale: { borderColor: '#1c2535' }, timeScale: { borderColor: '#1c2535', timeVisible: true, secondsVisible: false }, handleScroll: false, handleScale: false, crosshair: { mode: 0 } });
+    if (!chart) { chart = LightweightCharts.createChart($('#chart'), { layout: { background: { color: 'transparent' }, textColor: themeTok('ch-text', '#5f6d84'), fontFamily: 'JetBrains Mono, monospace', fontSize: 10 }, grid: { vertLines: { color: themeTok('ch-grid', '#121927') }, horzLines: { color: themeTok('ch-grid', '#121927') } },
+      rightPriceScale: { borderColor: themeTok('ch-edge', '#1c2535') }, timeScale: { borderColor: themeTok('ch-edge', '#1c2535'), timeVisible: true, secondsVisible: false }, handleScroll: false, handleScale: false, crosshair: { mode: 0 } });
       new ResizeObserver(() => chart.applyOptions({ width: $('#chart').clientWidth, height: $('#chart').clientHeight })).observe($('#chart')); }
     if (series) chart.removeSeries(series); const col = chg >= 0 ? C.gr : C.pk;
     series = chart.addAreaSeries({ lineColor: col, topColor: col + '44', bottomColor: col + '03', lineWidth: 2, priceLineVisible: false }); series.setData(pts);
