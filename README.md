@@ -21,8 +21,13 @@ Everything here is free and needs no account. Free prices are not all equally fr
 
 The ten research agents (pick stocks, read headlines, measure charts, and so on) still run as one pass when you press RUN THE AGENTS and at the morning brief.
 
+## The menu and the look
+Every page has the same **MENU** button at the top left (`nav.js`). It drops down a list of the six pages with a line on what each one is for, marks the page you are on, and shows a green dot while Autopilot is on. With the menu open, press 1 to 6 to jump, the arrow keys to move, Esc to close. On the Agents page you can also type `MENU`.
+
+The bottom of the menu switches the look between **Tron** (black, glowing cyan lines on a moving grid, orange for the main buttons; `tron.css`) and **Classic** (the look from before). The switch changes colours only and is remembered on this Mac.
+
 ## Trade Book
-`/book` (the TRADE BOOK button on every page, or type `BOOK` on the Agents page) shows every trade and what it gained or lost:
+`/book` (TRADE BOOK in the menu, or type `BOOK` on the Agents page) shows every trade and what it gained or lost:
 
 - **The scoreboard**: what the account is worth, the gain or loss overall and today, trades still open, trades finished, and how many of those won.
 - **Gain and loss over time**: a line that steps each time a trade is sold. The dashed end is right now, with trades still held counted at their current price.
@@ -33,7 +38,7 @@ The ten research agents (pick stocks, read headlines, measure charts, and so on)
 For the Alpaca account the numbers come from Alpaca's own record of fills (`ledger.js`, route `/api/broker/book`): shares are matched first in, first out, and the total is the account value minus the money put in. The paper trades kept in the Workstation show as a second account when there are any. The page only reads; it cannot place, change or cancel an order. Alpaca's practice account has pretend money, simulated fills and no fees, so real results would be a little lower. Educational, not financial advice.
 
 ## Live Trading
-`/trading` (the LIVE TRADING button on every page, or type `LIVE` on the Agents page) shows the agents trading as it happens:
+`/trading` (LIVE TRADING in the menu, or type `LIVE` on the Agents page) shows the agents trading as it happens:
 
 - **The agents at work**: five agents in a row, in the order the work moves. The Scout finds ideas, the Watcher checks prices (the ring is the countdown to its next look), the Buyer buys, the Minder holds with a stop and a goal, the Closer sells before the close. A glowing circle is an agent at work; a dot running along a line is work handed on.
 - **Waiting to buy**: one lane per idea. The dot is the price now and the tall green mark is the buy level. Autopilot buys only when the dot climbs past the mark into the green zone; past the green zone the price has run too far and it does not chase.

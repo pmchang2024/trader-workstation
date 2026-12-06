@@ -40,8 +40,8 @@
     ['#sRead', 'The plain-English read: is the longer chart rising, falling or sideways, what the news says, and whether the agents have an idea on it.'],
     ['.stats', 'The scoreboard: how many agents are on, how many market prices they are watching, how many news sources are answering, stocks studied, headlines on file, ideas kept, ideas remembered, and your account value.'],
     ['#status', 'The status line: market open or closed, the mood of the news, whether Autopilot is on, and which broker is connected.'],
-    ['#bPlan, #kWs', 'Opens the Workstation with this stock, where a trade gets planned: entry, stop, goal, size, and a risk check.'],
-    ['#bQ, #kQ', 'Opens the Quant Lab: the math on a stock, like how wild it swings and where it could go.'],
+    ['#bPlan', 'Opens the Workstation with this stock, where a trade gets planned: entry, stop, goal, size, and a risk check.'],
+    ['#bQ', 'Opens the Quant Lab: the math on a stock, like how wild it swings and where it could go.'],
     // Workstation
     ['#wl, #wlAdd', 'Your watchlist: the stocks you keep an eye on. Green is up today, pink is down. Click one to load it.'],
     ['[data-scan], #scanOut, #scanInfo', 'The scanner hunts for stocks setting up a move: ones breaking above their first 15 minutes of the day, new 20-day highs, pauses after a run, big drops.'],
@@ -127,6 +127,7 @@
     [['size', 'how many shares', 'position'], 'Position size: decide the dollars you will risk, then divide by the gap between your buy price and your stop. Risk $50 with a $1 gap and you buy 50 shares.'],
     [['paper', 'practice', 'pretend'], 'Paper trading is practice with pretend money on real prices. The Alpaca paper account starts with $100,000 of it. Nothing you do there costs a cent.'],
     [['real money', 'live'], 'Real orders only go through Alpaca after you confirm, and a live order makes you type the ticker. Autopilot cannot trade real money at all.'],
+    [['menu', 'switch page', 'other page', 'change page', 'navigate', 'tron', 'the look', 'classic look', 'theme'], 'The MENU button sits at the top left of every page. Click it and the six pages drop down: Agents, Live Trading, Plan a Trade, Trade Book, Market Pulse and Quant Lab, each with a line on what it is for. With it open you can press 1 to 6. A green dot on the button means Autopilot is on. The bottom of the menu switches the look between Tron and Classic; that changes colours only.'],
     [['live trading', 'live view', 'trading floor', 'watch the agents', 'watch them trade', 'buy level', 'buy zone', 'the dot', 'chase'], 'Live Trading shows the agents working as it happens. Each idea is a lane, and the dot is its price. The tall green mark is the buy level: Autopilot buys only when the price climbs past it. If the price jumps too far past, it lets that one go instead of chasing. Open it from the LIVE TRADING button, or type LIVE on the Agents page.'],
     [['trade book', 'tradebook', 'my trades', 'gain', 'profit', 'how am i doing', 'win rate', 'open trade', 'closed trade'], 'The Trade Book lists every trade and what it gained or lost. A closed trade was bought and sold, so its number is final. An open trade is one you still hold: its gain or loss keeps moving with the price until it is sold. Total gain or loss is the two added together. Open it from the TRADE BOOK button.'],
     [['autopilot', 'auto pilot', 'automatic'], 'Autopilot buys the agents\' ideas by itself on the Alpaca practice account when a price climbs above its buy level, with the stop and goal attached. It follows your limits, sells everything before the close, and runs while the app is open.'],
@@ -292,14 +293,14 @@
   const TIPS = ['Decide the stop before the buy. Everything else is decoration.', 'No trigger, no trade. An idea under its buy level is only an idea.', 'Small losses are the rent you pay to stay in the game.',
     'Rest the pointer somewhere and I walk over. Click my head to ask me something.', 'A quiet day with no ideas is a normal day. Nobody pays you for being busy.', 'Practice account first. The market will still be here when you are ready.'];
   function step(now) {
-    if (G.off) return; const dt = Math.min(250, now - G.last || 16); G.last = now;
+    if (G.off) return; const dt = Math.max(1, Math.min(250, now - G.last || 16)); G.last = Math.max(now, G.last || 0);   // the two clocks that drive him can arrive a hair out of order; time never runs backwards here
     if (Date.now() < G.showAt) return; el.classList.add('in');                    // he gives the page a moment before he shows up
     if (G.hello && Date.now() > G.hello) { G.hello = 0; if (!G.mute) say('Back on the floor. Point at anything.', 4000); }
     const cx = G.x + 23, cy = G.y + 22, d = Math.hypot(G.mx - cx, G.my - cy), idle = Date.now() - G.lastMove;
     if (!G.open) {
       // He does not chase a moving pointer. Once it has rested somewhere away from him for a moment, he walks over and stands beside it, where you can click him.
       if (idle > WALK && d > NEAR) { const tx = Math.max(4, Math.min(innerWidth - 52, G.mx + 22)), ty = Math.max(4, Math.min(innerHeight - 60, G.my + 18)); if (Math.hypot(tx - G.tx, ty - G.ty) > 3) { G.tx = tx; G.ty = ty; hush(); } }
-      let vx = (G.tx - G.x) * (1 - Math.pow(.004, dt / 1000)), vy = (G.ty - G.y) * (1 - Math.pow(.004, dt / 1000)); const v = Math.hypot(vx, vy), cap = SPEED * dt / 1000; if (v > cap) { vx *= cap / v; vy *= cap / v; }
+      let vx = (G.tx - G.x) * (1 - Math.pow(.004, dt / 1000)), vy = (G.ty - G.y) * (1 - Math.pow(.004, dt / 1000)); const v = Math.hypot(vx, vy), cap = SPEED * dt / 1000; if (v > cap && v > 0) { vx *= cap / v; vy *= cap / v; }
       G.x += vx; G.y += vy; G.park = Math.hypot(G.tx - G.x, G.ty - G.y) < 3;
     }
     el.classList.toggle('park', G.park || G.open); el.classList.toggle('left', G.x > innerWidth - 320); el.classList.toggle('low', G.y < 30 ? false : G.y > innerHeight - 120);

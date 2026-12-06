@@ -1,0 +1,133 @@
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&display=swap');
+/* Two things live here, loaded last on every page:
+   1. the drop-down menu that nav.js builds (works in both looks);
+   2. the Tron look: black, glowing cyan lines on a grid, orange for the things you press. It only applies while <html> has
+      the class "tron" (nav.js sets it; the menu's LOOK switch turns it off again), and it changes colours only. */
+
+/* ================= 1. THE MENU ================= */
+#nav{position:relative;flex:none;z-index:8}
+#nav.float{position:fixed;left:12px;top:12px}
+#navBtn{display:flex;align-items:center;gap:8px;height:30px;padding:0 10px;font:inherit;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;white-space:nowrap;
+  color:#fff;background:rgba(0,0,0,.35);border:1px solid var(--cy,#52d6e8);border-radius:0;cursor:pointer;transition:box-shadow .15s,background-color .15s}
+#navBtn:hover,#nav.open #navBtn{background:rgba(82,214,232,.12);color:#fff;border-color:var(--cy,#52d6e8)}
+#navBtn .bars{display:grid;gap:3px;width:14px}
+#navBtn .bars i{display:block;height:1.5px;background:var(--cy,#52d6e8);transition:transform .2s,opacity .2s;transform-origin:50% 50%}
+#nav.open #navBtn .bars i:nth-child(1){transform:translateY(4.5px) rotate(45deg)}
+#nav.open #navBtn .bars i:nth-child(2){opacity:0}
+#nav.open #navBtn .bars i:nth-child(3){transform:translateY(-4.5px) rotate(-45deg)}
+#navBtn .lab{color:var(--mid,#93a1b6);font-weight:600}
+#navBtn .lab::after{content:'·';margin-left:8px;color:var(--dim,#5f6d84)}
+#navBtn b{font-weight:800}
+#navBtn .chev{color:var(--cy,#52d6e8);transition:transform .2s}
+#nav.open #navBtn .chev{transform:rotate(180deg)}
+#navBtn .dot{display:none;width:6px;height:6px;border-radius:50%;background:#4be3a0;box-shadow:0 0 8px #4be3a0}
+#nav.auto #navBtn .dot{display:block}
+
+#navMenu{position:absolute;left:0;top:calc(100% + 8px);width:min(372px,calc(100vw - 24px));padding:6px;text-align:left;
+  background:#070b13;border:1px solid var(--cy,#52d6e8);box-shadow:0 18px 50px rgba(0,0,0,.75);
+  opacity:0;visibility:hidden;transform:translateY(-6px);clip-path:inset(0 -60px 100% -60px);
+  transition:opacity .16s,transform .22s,clip-path .26s cubic-bezier(.2,.8,.2,1),visibility 0s .26s}
+#nav.open #navMenu{opacity:1;visibility:visible;transform:none;clip-path:inset(-60px);transition-delay:0s}
+#navMenu .navhd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 8px 7px;font-size:9.5px;font-weight:800;letter-spacing:.2em;color:var(--cy,#52d6e8)}
+#navMenu .navhd span{font-weight:400;letter-spacing:.04em;color:var(--dim,#5f6d84)}
+#navMenu a{position:relative;display:grid;grid-template-columns:16px 22px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;margin-top:2px;
+  color:var(--text,#d5deea);text-decoration:none;border:1px solid transparent;outline:none;cursor:pointer;transition:background-color .15s,border-color .15s}
+#navMenu a kbd{font:inherit;font-size:9px;line-height:15px;text-align:center;color:var(--dim,#5f6d84);border:1px solid var(--line2,#3a4a66)}
+#navMenu a svg{width:20px;height:20px;fill:none;stroke:var(--cy,#52d6e8);stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+#navMenu a b{display:block;color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.14em}
+#navMenu a small{display:block;margin-top:1px;font-size:10px;line-height:1.35;letter-spacing:0;white-space:normal;color:var(--mid,#93a1b6)}
+#navMenu a em{display:grid;gap:2px;justify-items:end;font-style:normal;font-size:8.5px;font-weight:700;letter-spacing:.14em;white-space:nowrap;color:var(--or,#ff7a3d)}
+#navMenu a em u{text-decoration:none;color:#4be3a0}
+#navMenu a em u:empty{display:none}
+#navMenu a::before{content:'';position:absolute;left:-1px;top:-1px;bottom:-1px;width:2px;background:var(--cy,#52d6e8);transform:scaleY(0);transition:transform .18s}
+#navMenu a:hover,#navMenu a:focus-visible{background:linear-gradient(90deg,rgba(82,214,232,.16),rgba(82,214,232,0) 85%);border-color:var(--line2,#3a4a66)}
+#navMenu a:hover::before,#navMenu a:focus-visible::before{transform:scaleY(1)}
+#navMenu a.here{border-color:var(--or,#ff7a3d);background:rgba(255,122,61,.07)}
+#navMenu a.here svg{stroke:var(--or,#ff7a3d)}
+#navMenu a.here::before{background:var(--or,#ff7a3d);transform:scaleY(1)}
+#nav.open #navMenu a{animation:navin .32s cubic-bezier(.2,.8,.2,1) both}
+#nav.open #navMenu a:nth-of-type(2){animation-delay:.03s}#nav.open #navMenu a:nth-of-type(3){animation-delay:.06s}#nav.open #navMenu a:nth-of-type(4){animation-delay:.09s}
+#nav.open #navMenu a:nth-of-type(5){animation-delay:.12s}#nav.open #navMenu a:nth-of-type(6){animation-delay:.15s}
+@keyframes navin{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+#navMenu .navft{display:flex;align-items:center;gap:6px;margin-top:6px;padding:7px 8px 3px;border-top:1px solid var(--line,#1c2535);font-size:9.5px;letter-spacing:.14em;color:var(--dim,#5f6d84)}
+#navMenu .navft button{font:inherit;font-size:9.5px;font-weight:700;letter-spacing:.12em;padding:3px 8px;color:var(--mid,#93a1b6);background:transparent;border:1px solid var(--line2,#3a4a66);border-radius:0;cursor:pointer}
+#navMenu .navft button.on{color:var(--cy,#52d6e8);border-color:var(--cy,#52d6e8);background:rgba(82,214,232,.1)}
+#navMenu .navft .esc{margin-left:auto;letter-spacing:.04em}
+#tronfloor{display:none}
+@media(max-width:560px){#navBtn .lab{display:none}}
+
+/* ================= 2. THE TRON LOOK ================= */
+html.tron{--bg:#00050a;--panel:rgba(0,9,15,.84);--panel2:rgba(24,231,255,.03);--line:#0c3a48;--line2:#1b9bb5;--dim:#4d7d8d;--mid:#86bfce;--text:#d6f3fa;
+  --cy:#18e7ff;--bl:#3fb4ff;--blue:#3fb4ff;--tg:24,231,255;--tf:'Orbitron','JetBrains Mono',ui-monospace,Menlo,monospace;
+  background:radial-gradient(80% 50% at 50% -8%,rgba(24,231,255,.15),transparent 70%),radial-gradient(70% 40% at 50% 108%,rgba(255,122,61,.10),transparent 70%),
+    linear-gradient(rgba(24,231,255,.04) 1px,transparent 1px) 0 0/40px 40px,linear-gradient(90deg,rgba(24,231,255,.04) 1px,transparent 1px) 0 0/40px 40px,#00050a;
+  background-attachment:fixed}
+html.tron body{background:none}
+html.tron ::selection{background:rgba(24,231,255,.35);color:#fff}
+html.tron *{scrollbar-color:#0f5a70 transparent}
+html.tron ::-webkit-scrollbar-thumb{background:#0f5a70}
+
+/* the grid floor, running toward you */
+html.tron #tronfloor{display:block;position:fixed;left:0;right:0;bottom:0;height:40vh;z-index:-1;pointer-events:none;overflow:hidden;perspective:300px;perspective-origin:50% 0;opacity:.5;
+  -webkit-mask-image:linear-gradient(transparent 4%,#000 75%);mask-image:linear-gradient(transparent 4%,#000 75%)}
+html.tron #tronfloor i{position:absolute;left:-70%;right:-70%;top:0;height:240%;transform-origin:50% 0;transform:rotateX(74deg);will-change:transform;
+  background:linear-gradient(rgba(24,231,255,.6) 1.5px,transparent 1.5px) 0 0/100% 56px,linear-gradient(90deg,rgba(24,231,255,.6) 1.5px,transparent 1.5px) 50% 0/56px 100%;
+  animation:tronfloor 2.8s linear infinite}
+@keyframes tronfloor{from{transform:rotateX(74deg) translateY(0)}to{transform:rotateX(74deg) translateY(56px)}}
+
+/* header: a lit rail with a light running along it */
+html.tron .hdr,html.tron .top{padding-bottom:9px;border-bottom:1px solid rgba(24,231,255,.28);background-origin:border-box;
+  background:linear-gradient(90deg,transparent,#18e7ff 35%,#fff 50%,#18e7ff 65%,transparent) no-repeat -240px 100%/240px 1px border-box;animation:tronrail 7s linear infinite}
+@keyframes tronrail{to{background-position:calc(100% + 240px) 100%}}
+html.tron .brand,html.tron .top h1{background:rgba(24,231,255,.07);color:#eaffff;border:1px solid var(--cy);font-family:var(--tf);font-weight:900;letter-spacing:.2em;
+  box-shadow:0 0 14px rgba(24,231,255,.45),inset 0 0 12px rgba(24,231,255,.2);text-shadow:0 0 8px rgba(24,231,255,.9)}
+html.tron .brand small{color:var(--cy);opacity:1;letter-spacing:.2em;font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+html.tron .ttl{font-family:var(--tf);letter-spacing:.16em;text-shadow:0 0 10px rgba(24,231,255,.55)}
+html.tron .ttl small{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;text-shadow:none}
+html.tron .stats div{font-family:var(--tf);font-weight:700;text-shadow:0 0 14px color-mix(in srgb,currentColor 60%,transparent)}
+html.tron .stats small{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;text-shadow:none;color:var(--dim)}
+html.tron #clock{color:#eaffff;text-shadow:0 0 8px rgba(24,231,255,.6)}
+
+/* panels: thin lit edges, a soft glow, lit corners */
+html.tron .pn,html.tron .card{background-color:var(--panel);border-color:rgba(24,231,255,.22);box-shadow:0 0 22px rgba(24,231,255,.07),inset 0 0 34px rgba(24,231,255,.035),inset 0 1px 0 rgba(24,231,255,.22)}
+html.tron .card .card,html.tron .sumrow .card,html.tron .strip .card{background-color:rgba(24,231,255,.03);border-color:var(--line);box-shadow:none}
+html.tron .strip .card:hover{border-color:var(--cy);background-color:rgba(24,231,255,.07);box-shadow:0 0 12px rgba(24,231,255,.25)}
+html.tron .ph b,html.tron .ph>.lbl:first-child{font-family:var(--tf);font-weight:700;letter-spacing:.18em;color:#eaffff;text-shadow:0 0 10px rgba(24,231,255,.6)}
+html.tron .ph i,html.tron .card>.ph:first-child>.lbl:first-child::before{background:transparent;color:var(--k,var(--or));box-shadow:inset 0 0 0 1px currentColor,0 0 9px -1px currentColor;text-shadow:0 0 6px currentColor;
+  font-family:'JetBrains Mono',ui-monospace,Menlo,monospace}
+
+/* keys and fields: cyan outlines that light up; orange for the main action */
+:where(html.tron) button,:where(html.tron) .k{border-color:rgba(24,231,255,.42);transition:box-shadow .15s,color .15s,border-color .15s,background-color .15s}
+:where(html.tron) button:hover,:where(html.tron) .k:hover{color:#fff;border-color:var(--cy);box-shadow:0 0 12px rgba(24,231,255,.45),inset 0 0 10px rgba(24,231,255,.14);text-shadow:0 0 8px rgba(24,231,255,.8)}
+html.tron .k.go,html.tron button.pri{background:rgba(255,122,61,.1);border-color:var(--or);color:var(--or);box-shadow:0 0 12px rgba(255,122,61,.35),inset 0 0 10px rgba(255,122,61,.12);text-shadow:0 0 8px rgba(255,122,61,.55)}
+html.tron .k.go:hover,html.tron button.pri:hover{background:var(--or);border-color:var(--or);color:#120803;text-shadow:none;box-shadow:0 0 20px rgba(255,122,61,.65)}
+html.tron #kAuto.on,html.tron .auto.on{box-shadow:0 0 12px rgba(75,227,160,.4),inset 0 0 10px rgba(75,227,160,.1);text-shadow:0 0 8px rgba(75,227,160,.6)}
+html.tron #cmd{color:#eaffff;caret-color:var(--cy)}
+html.tron #cmd:focus,html.tron input:focus,html.tron select:focus{border-color:var(--cy);box-shadow:0 0 12px rgba(24,231,255,.4)}
+html.tron button.on,html.tron .tabs button.on{border-color:var(--cy);color:var(--cy);background:rgba(24,231,255,.1);text-shadow:0 0 8px rgba(24,231,255,.6)}
+:where(html.tron) td{border-bottom-color:#0b2a35}
+:where(html.tron) .item,:where(html.tron) .news a,:where(html.tron) .wn,:where(html.tron) .lean-why div{border-bottom-color:#0b2a35}
+
+/* pop-ups */
+html.tron .modal .card,html.tron #help,html.tron #ask,html.tron .toast,html.tron .sugg,html.tron #clickMenu,html.tron #glossary{background-color:#00080d}
+html.tron .modal .card{border-color:var(--cy);box-shadow:0 0 44px rgba(24,231,255,.28)}
+html.tron #help{border-color:var(--cy)}
+
+/* the menu itself */
+html.tron #navBtn{color:#eaffff;background:rgba(24,231,255,.06);box-shadow:0 0 12px rgba(24,231,255,.35),inset 0 0 10px rgba(24,231,255,.14);text-shadow:0 0 8px rgba(24,231,255,.7)}
+html.tron #navBtn:hover,html.tron #nav.open #navBtn{background:rgba(24,231,255,.16);box-shadow:0 0 18px rgba(24,231,255,.6),inset 0 0 12px rgba(24,231,255,.2)}
+html.tron #navBtn b{font-family:var(--tf);letter-spacing:.16em}
+html.tron #navBtn .bars i{box-shadow:0 0 6px var(--cy)}
+html.tron #navMenu{background:#00070c;box-shadow:0 0 34px rgba(24,231,255,.3),0 22px 60px rgba(0,0,0,.85),inset 0 0 40px rgba(24,231,255,.05)}
+html.tron #navMenu .navhd{font-family:var(--tf);text-shadow:0 0 8px rgba(24,231,255,.7)}
+html.tron #navMenu .navhd span{font-family:'JetBrains Mono',ui-monospace,Menlo,monospace;text-shadow:none}
+html.tron #navMenu a b{font-family:var(--tf);font-weight:700;letter-spacing:.16em}
+html.tron #navMenu a svg{filter:drop-shadow(0 0 4px rgba(24,231,255,.8))}
+html.tron #navMenu a:hover,html.tron #navMenu a:focus-visible{border-color:var(--cy);box-shadow:0 0 14px rgba(24,231,255,.3),inset 0 0 14px rgba(24,231,255,.08)}
+html.tron #navMenu a:hover b,html.tron #navMenu a:focus-visible b{text-shadow:0 0 10px rgba(24,231,255,.9)}
+html.tron #navMenu a::before{box-shadow:0 0 10px var(--cy)}
+html.tron #navMenu a.here{box-shadow:0 0 14px rgba(255,122,61,.25),inset 0 0 14px rgba(255,122,61,.06)}
+html.tron #navMenu a.here svg{filter:drop-shadow(0 0 4px rgba(255,122,61,.8))}
+html.tron #navMenu a.here::before{box-shadow:0 0 10px var(--or)}
+
+@media(prefers-reduced-motion:reduce){html.tron #tronfloor i,html.tron .hdr,html.tron .top{animation:none}#nav.open #navMenu a{animation:none}}

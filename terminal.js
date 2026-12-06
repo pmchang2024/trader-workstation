@@ -196,7 +196,7 @@ async function security(sym, quiet) {
   sym = sym.toUpperCase(); if (!SYMRE.test(sym)) return say('Not a ticker: ' + sym, 'dn');
   const my = ++secSeq; T.sym = sym; LS.set('sym', sym); history.replaceState(null, '', '?sym=' + encodeURIComponent(sym));
   const idea = ideas().find(i => i.sym === sym), plan = '/?sym=' + encodeURIComponent(sym) + (idea ? '&idea=' + encodeURIComponent(idea.id) : '');
-  $('#sSym').textContent = sym; $('#kWs').href = $('#bPlan').href = plan; $('#kQ').href = $('#bQ').href = '/quant?sym=' + encodeURIComponent(sym);
+  $('#sSym').textContent = sym; $('#bPlan').href = plan; $('#bQ').href = '/quant?sym=' + encodeURIComponent(sym);
   if (!quiet) { $('#sRead').innerHTML = '<span class="d">loading…</span>'; $('#sKv').innerHTML = ''; }
   try {
     const [intra, day] = await Promise.all([get(`/api/chart?symbol=${encodeURIComponent(sym)}&interval=5m&range=1d`), get(`/api/chart?symbol=${encodeURIComponent(sym)}&interval=1d&range=1y`)]); if (my !== secSeq) return;
@@ -346,7 +346,7 @@ async function toggleAuto(want) {
 // ---------- command line ----------
 function run(text) {
   const parts = text.trim().toUpperCase().split(/\s+/).filter(Boolean); if (!parts.length) return;
-  const VERB = { T: 'TRADE', TRADE: 'TRADE', WS: 'TRADE', Q: 'QUANT', QUANT: 'QUANT', N: 'NEWS', NEWS: 'NEWS', TOP: 'TOP', RUN: 'RUN', HELP: 'HELP', '?': 'HELP', HOME: 'HOME', ADD: 'ADD', DEL: 'DEL', BOOK: 'BOOK', TRADES: 'BOOK', LIVE: 'LIVE', TRADING: 'LIVE', FLOOR: 'LIVE' };
+  const VERB = { T: 'TRADE', TRADE: 'TRADE', WS: 'TRADE', Q: 'QUANT', QUANT: 'QUANT', N: 'NEWS', NEWS: 'NEWS', TOP: 'TOP', RUN: 'RUN', HELP: 'HELP', '?': 'HELP', HOME: 'HOME', ADD: 'ADD', DEL: 'DEL', BOOK: 'BOOK', TRADES: 'BOOK', LIVE: 'LIVE', TRADING: 'LIVE', FLOOR: 'LIVE', MENU: 'MENU', GO: 'MENU', PAGES: 'MENU' };
   let sym = null, verb = null;
   if (parts[0] === 'AUTO' || parts[0] === 'AUTOPILOT') return toggleAuto(parts[1]);
   if (/^[1-9]$/.test(parts[0])) { const i = ideas()[+parts[0] - 1]; if (!i) return say('No idea number ' + parts[0], 'dn'); return location.href = `/?sym=${encodeURIComponent(i.sym)}&idea=${encodeURIComponent(i.id)}`; }
@@ -360,6 +360,7 @@ function run(text) {
     case 'TOP': T.newsMode = 'top'; return renderNews();
     case 'BOOK': return location.href = '/book';
     case 'LIVE': return location.href = '/trading';
+    case 'MENU': return window.NAV && setTimeout(window.NAV.open, 0);
     case 'RUN': return runResearch();
     case 'HELP': return $('#help').classList.toggle('on');
     case 'HOME': T.newsMode = 'top'; return security('SPY');

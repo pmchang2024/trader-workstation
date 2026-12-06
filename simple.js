@@ -281,7 +281,7 @@
     const top = $('.top'); if (!top) return;
     const b = document.createElement('button'); b.id = 'btnSimple'; b.title = 'Plain words and a one-line summary on every box';
     const w = document.createElement('button'); w.id = 'btnWords'; w.textContent = 'Words'; w.title = 'What the trading words mean';
-    const before = top.querySelector('a[href="/pulse"], #refresh') || top.lastElementChild; top.insertBefore(b, before); top.insertBefore(w, before);
+    const before = top.querySelector(':scope > #refresh, :scope > #btnSettings'); top.insertBefore(b, before); top.insertBefore(w, before);   // null = at the end
     b.onclick = () => set(!on()); w.onclick = glossary;
     let pend = false;
     new MutationObserver(() => { if (!on() || pend) return; pend = true; requestAnimationFrame(() => { pend = false; applyWords(); }); }).observe(document.body, { childList: true, subtree: true });
