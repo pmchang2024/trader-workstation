@@ -91,8 +91,8 @@
     <form id="rules" novalidate>
       <label for="r_minScore">Only ideas scoring at least (50 to 100)</label>
       <input id="r_minScore" type="number" inputmode="numeric" min="50" max="100" step="1">
-      <label for="r_max_trades_per_day">Trades a day (5 at most)</label>
-      <input id="r_max_trades_per_day" type="number" inputmode="numeric" min="1" max="5" step="1">
+      <label for="r_max_trades_per_day">Trades a day (0 means no limit)</label>
+      <input id="r_max_trades_per_day" type="number" inputmode="numeric" min="0" max="100" step="1">
       <label for="r_max_loss_per_trade_usd">Most to lose on one trade ($)</label>
       <input id="r_max_loss_per_trade_usd" type="number" inputmode="decimal" min="1" step="any">
       <label for="r_max_daily_loss_usd">Stop buying for the day after losing ($)</label>

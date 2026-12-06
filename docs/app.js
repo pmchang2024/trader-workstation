@@ -60,7 +60,7 @@
   function show(view) { $('login').hidden = view !== 'login'; $('app').hidden = view !== 'app'; $('bar').hidden = view !== 'app'; }
   let toastTimer = 0;
   function toast(text, bad) { const t = $('toast'); t.textContent = text; t.className = 'toast' + (bad ? ' bad' : ''); t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 7000 : 3500); }
-  const CAPS = { max_trades_per_day: 5, max_position_pct: 50 };   // the server never goes past these, so the boxes show what is really enforced
+  const CAPS = { max_position_pct: 50 };   // the server never goes past these, so the boxes show what is really enforced
   const stat = (name, value, cls) => el('div', 'stat', el('span', '', name), el('b', cls || '', value));
 
   function buttons() {
@@ -121,7 +121,7 @@
       el('p', 'when', when(e.t, s.now)), el('p', 'what', e.body))), 'No activity yet.');
 
     const l = s.limits || {};
-    $('rulesLine').textContent = `Up to ${l.trades} trades a day · ${usd(l.lossEach)} at risk each · stops for the day at −${usd(l.lossDay)}`;
+    $('rulesLine').textContent = `${l.trades ? 'Up to ' + l.trades + ' trades a day' : 'No limit on trades a day'} · ${usd(l.lossEach)} at risk each · stops for the day at −${usd(l.lossDay)}`;
     if (!dirty) { $('r_minScore').value = s.minScore; for (const k of Object.keys(s.cfg || {})) { const f = $('r_' + k); if (f) f.value = k.startsWith('no_') || k === 'flat_by' ? String(s.cfg[k]).padStart(5, '0') : CAPS[k] ? Math.min(s.cfg[k], CAPS[k]) : s.cfg[k]; } }
     buttons(); clock();
   }

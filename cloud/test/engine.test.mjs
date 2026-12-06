@@ -79,7 +79,7 @@ await test('emergency stop pressed while a check is running: that check does not
   assert.equal(W.posts, 0);
 });
 await test('limits hold: trades a day, the daily loss, the entry window, stale ideas', async () => {
-  let W = world({ ideas: { ideas: [IDEA('A', 100), IDEA('B', 100), IDEA('C', 100), IDEA('D', 100)] }, prices: { A: 100.2, B: 100.2, C: 100.2, D: 100.2 } }); W.state.mode = 'on';
+  let W = world({ ideas: { ideas: [IDEA('A', 100), IDEA('B', 100), IDEA('C', 100), IDEA('D', 100)] }, prices: { A: 100.2, B: 100.2, C: 100.2, D: 100.2 } }); W.state.mode = 'on'; W.state.cfg = { max_trades_per_day: 3 };
   for (let i = 0; i < 6; i++) await tick(W.h);
   assert.equal(W.posts, 3); assert.match(W.state.mem.status, /daily trade limit reached \(3\)/);
   W = world({ ideas: { ideas: [IDEA('A', 100)] }, prices: { A: 100.2 } }); W.state.mode = 'on'; W.acct.equity = '99800'; await tick(W.h);
@@ -94,7 +94,21 @@ await test('limits hold: trades a day, the daily loss, the entry window, stale i
 });
 await test('rules from the phone are cleaned and capped on the server', async () => {
   const W = world(); const s = await control(W.h, 'rules', { cfg: { max_trades_per_day: 50, max_loss_per_trade_usd: -5, flat_by: 'soon' }, minScore: 500 });
-  assert.equal(s.limits.trades, 5); assert.equal(s.cfg.max_loss_per_trade_usd, 50); assert.equal(s.cfg.flat_by, '15:55'); assert.equal(s.minScore, 100);
+  assert.equal(s.limits.trades, 50); assert.equal(s.cfg.max_loss_per_trade_usd, 50); assert.equal(s.cfg.flat_by, '15:55'); assert.equal(s.minScore, 100);
+});
+await test('no fixed number of trades a day unless one is set: the other limits decide', async () => {
+  const syms = 'ABCDEFGH'.split(''), ideas = { ideas: syms.map(s => IDEA(s, 100)) }, prices = Object.fromEntries(syms.map(s => [s, 100.2]));
+  let W = world({ ideas, prices }); W.state.mode = 'on'; W.state.cfg = { max_daily_loss_usd: 1000 };
+  for (let i = 0; i < 12; i++) await tick(W.h);
+  assert.equal(W.posts, 8, 'all eight ideas bought, one per check, one per stock'); assert.match(W.state.mem.status, /no ideas scoring 70\+ left/);
+  assert.equal((await status(W.h)).limits.trades, null);
+  W = world({ ideas, prices }); W.state.mode = 'on';                             // default Rules: the $150 a day at risk still stops it
+  for (let i = 0; i < 12; i++) await tick(W.h);
+  assert.equal(W.posts, 5); assert.equal(W.state.mem.watch.find(x => x.verdict === 'budget').why, 'would go over the loss limit for today');
+  W = world(); let s = await control(W.h, 'rules', { cfg: { max_trades_per_day: 0 } }); assert.equal(s.limits.trades, null); assert.equal(s.cfg.max_trades_per_day, 0);
+  assert.match(W.events.at(-1).body, /no limit on trades a day/);
+  s = await control(W.h, 'rules', { cfg: { max_trades_per_day: '4' } }); assert.equal(s.limits.trades, 4);
+  s = await control(W.h, 'rules', { cfg: { max_trades_per_day: '' } }); assert.equal(s.limits.trades, null);
 });
 await test('status shows the account, positions with their stop and goal, and never a key', async () => {
   const W = world({ ideas: { ideas: [IDEA('NVDA', 100)] }, prices: { NVDA: 100.2 } });
