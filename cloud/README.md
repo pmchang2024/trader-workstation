@@ -69,6 +69,7 @@ The phone page has no secrets. `docs/config.js` holds the project address and th
 - The cloud checks every 30 seconds (the Mac app checks every 20).
 - Prices come from Alpaca's free feed (one exchange, IEX), so the last price can trail the wider market a little. A price older than 15 minutes counts as no price.
 - Ideas older than 30 hours count as stale, and Autopilot waits for the next research run.
+- **Money limits that follow the balance:** tick "Size the money limits to my account balance" in the Rules and the dollar limits are worked out from the account at the start of each day instead of typed in: a share of the account at risk on one trade (1% to start, 5% at most), a share at which buying stops for the day (5% to start, 20% at most), and how much of the account it may use (100% to start). The Mac app does not have this.
 - Autopilot trades in the regular session only (9:30 a.m. to 4:00 p.m. New York time, from Alpaca's own clock). Its buys are market orders with a stop and a goal attached, and Alpaca accepts only plain limit orders before the open, after the close and overnight, so those hours would mean trading with no stop at the broker.
 - The cloud Rules start from the defaults. Set them on the phone; they are separate from the Mac app's Rules.
 - Supabase may pause a free project that looks unused for about a week. If the phone page cannot reach the server, open the Supabase dashboard and restore the project.

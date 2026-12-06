@@ -110,6 +110,21 @@ await test('no fixed number of trades a day unless one is set: the other limits 
   s = await control(W.h, 'rules', { cfg: { max_trades_per_day: '4' } }); assert.equal(s.limits.trades, 4);
   s = await control(W.h, 'rules', { cfg: { max_trades_per_day: '' } }); assert.equal(s.limits.trades, null);
 });
+await test('money limits can follow the account balance, as shares of it', async () => {
+  const pc = { follow: true, use_pct: 100, max_position_pct: 10, risk_trade_pct: 1, risk_day_pct: 5 };
+  let W = world({ ideas: { ideas: [IDEA('A', 100)] }, prices: { A: 100.2 } }); W.state.mode = 'on'; W.state.cfg = pc; await tick(W.h);
+  assert.equal(W.orders[0].qty, '99');                                         // 10% of $100,000 is $10,000 in one stock; the 1% ($1,000) at risk would allow more
+  let s = await status(W.h); assert.equal(s.limits.lossEach, 1000); assert.equal(s.limits.lossDay, 5000); assert.equal(s.limits.each, 10000); assert.equal(s.limits.follow, true);
+  W = world({ ideas: { ideas: [IDEA('A', 100)] }, prices: { A: 100.2 } }); W.state.mode = 'on'; W.state.cfg = pc; W.acct.equity = '50000'; W.acct.last_equity = '50000'; await tick(W.h);
+  assert.equal(W.orders[0].qty, '49'); s = await status(W.h); assert.equal(s.limits.lossEach, 500); assert.equal(s.limits.lossDay, 2500);   // half the balance, half the size
+  W = world({ ideas: { ideas: [IDEA('A', 100)] }, prices: { A: 100.2 } }); W.state.mode = 'on'; W.state.cfg = pc; W.acct.equity = '94900'; await tick(W.h);
+  assert.equal(W.posts, 0); assert.match(W.state.mem.status, /daily loss limit hit/);   // down more than 5% of the morning balance
+  W = world(); s = await control(W.h, 'rules', { cfg: { follow: true, risk_trade_pct: 99, risk_day_pct: -1, use_pct: 'x' } });
+  assert.equal(s.cfg.risk_trade_pct, 5); assert.equal(s.cfg.risk_day_pct, 5); assert.equal(s.cfg.use_pct, 100); assert.equal(s.cfg.max_loss_per_trade_usd, 5000);   // capped, defaulted, and the dollars saved alongside
+  assert.match(W.events.at(-1).body, /sized to the account: 5% a trade, 5% a day, using 100% of it/);
+  s = await control(W.h, 'rules', { cfg: { follow: false, max_loss_per_trade_usd: 75 } }); assert.equal(s.limits.follow, false); assert.equal(s.limits.lossEach, 75);
+  W = world({ keys: false }); W.state.cfg = pc; s = await status(W.h); assert.equal(s.limits.follow, true);   // no broker: it still answers
+});
 await test('status shows the account, positions with their stop and goal, and never a key', async () => {
   const W = world({ ideas: { ideas: [IDEA('NVDA', 100)] }, prices: { NVDA: 100.2 } });
   const s = await control(W.h, 'start');

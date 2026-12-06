@@ -25,6 +25,9 @@ h1,h2,p{margin:0}
 
 label{display:block;font-size:14px;color:var(--mid);margin:14px 0 6px}
 form label:first-child{margin-top:0}
+#pctBox label:first-child,#usdBox label:first-child{margin-top:14px}
+label.check{display:flex;align-items:center;gap:12px;min-height:48px;color:var(--text);font-size:16px}
+label.check input{width:26px;height:26px;min-height:26px;flex:none;padding:0;accent-color:var(--cy)}
 input{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font:inherit;font-size:16px}   /* 16px keeps iPhones from zooming in */
 input:focus-visible,.btn:focus-visible,.link:focus-visible,summary:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 

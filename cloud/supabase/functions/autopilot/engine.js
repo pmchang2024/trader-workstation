@@ -4,7 +4,7 @@
 //
 // Practice account only: the cloud host can only reach Alpaca's paper address (see host.js), and every order carries the
 // "twsauto-" tag with a fixed name per stock per day, so Alpaca itself refuses a second copy of the same order.
-import { HARD_ORDER_SHARE, ny, hm, money, tick as px, clean, cleanScore, limits, look, pick } from './rules.js';
+import { HARD_ORDER_SHARE, HARD_POSITION_PCT, ny, hm, money, tick as px, clean, cleanScore, limits, look, pick } from './rules.js';
 
 const AUTO = 'twsauto-', SYM = /^[A-Z][A-Z0-9.]{0,9}$/;
 const nyDay = d => ny(new Date(d)).date;
@@ -14,8 +14,20 @@ const bad = (m, code = 400) => Object.assign(new Error(m), { http: code });
 // 0 means no limit, and that is what the Rules start as. Every other limit still holds: one buy per stock per day, the loss
 // limits, position and order size, the buying hours. (The Mac app keeps its own cap of 5; rules.js is still its exact copy.)
 const RUNAWAY = 100;                                                              // a backstop against a fault, far above any normal day: at most 20 ideas are watched at once
-const rules = c => { const k = clean(c), n = Number(c && typeof c === 'object' ? c.max_trades_per_day : NaN); return { ...k, max_trades_per_day: isFinite(n) && n >= 1 ? k.max_trades_per_day : 0 }; };
-const lim = (cfg, minScore) => ({ ...limits(cfg, minScore), trades: cfg.max_trades_per_day || null });   // null = no limit
+// Cloud only: with "follow" on, the money Rules are shares of the account, so they move with the balance. The base is the
+// balance at the start of the day (Alpaca's last_equity), so the limits hold still while the day's trades play out.
+const pct = (v, lo, hi, d) => { const n = Number(v); return isFinite(n) && n >= lo ? Math.min(n, hi) : d; }, r2 = n => Math.round(n * 100) / 100;
+const rules = c => { const o = c && typeof c === 'object' ? c : {}, k = clean(o), n = Number(o.max_trades_per_day);
+  return { ...k, max_trades_per_day: isFinite(n) && n >= 1 ? k.max_trades_per_day : 0, follow: o.follow === true || o.follow === 'true',
+    use_pct: pct(o.use_pct, 1, 100, 100), risk_trade_pct: pct(o.risk_trade_pct, .05, 5, 1), risk_day_pct: pct(o.risk_day_pct, .1, 20, 5) }; };
+function sized(cfg, base) {
+  if (!cfg.follow || !(base > 0)) return cfg;
+  const budget = Math.max(1, r2(base * cfg.use_pct / 100));
+  return { ...cfg, budget, max_order_usd: Math.max(1, r2(budget * Math.min(cfg.max_position_pct, HARD_POSITION_PCT) / 100)),
+    max_loss_per_trade_usd: Math.max(1, r2(base * cfg.risk_trade_pct / 100)), max_daily_loss_usd: Math.max(1, r2(base * cfg.risk_day_pct / 100)) };
+}
+const lim = (cfg, minScore) => ({ ...limits(cfg, minScore), trades: cfg.max_trades_per_day || null, follow: !!cfg.follow,   // trades: null = no limit
+  use: cfg.budget, each: Math.min(cfg.max_order_usd, r2(cfg.budget * Math.min(cfg.max_position_pct, HARD_POSITION_PCT) / 100)) });
 const tradesText = l => l.trades ? `up to ${l.trades} trades a day` : 'no limit on trades a day';
 
 // Autopilot's own buys today, read from Alpaca's record (the source of truth, so nothing is lost or counted twice after a restart).
@@ -73,14 +85,14 @@ export async function tick(h) {
   const s0 = await h.db.state();
   if (!s0 || s0.mode === 'off') return { ran: false, why: 'off' };
   if (!(await h.db.claim())) return { ran: false, why: 'busy' };                 // one check at a time, even if two calls arrive together
-  const now = h.now(), n = ny(now), prev = s0.mem || {}, mem = {}, patch = { next_check: null }, cfg = rules(s0.cfg), minScore = cleanScore(s0.min_score);
+  const now = h.now(), n = ny(now), prev = s0.mem || {}, mem = {}, patch = { next_check: null }, cfg0 = rules(s0.cfg), minScore = cleanScore(s0.min_score);
   const ev = (kind, text, extra) => h.db.event(kind, text, extra);
   const hold = t => { mem.status = t; mem.gate = false; };                       // a reason it is not buying right now
   const stop = async why => { patch.mode = 'off'; mem.status = ''; mem.gate = false; await ev('off', why); };
   try {
     if (!h.keys) return await stop('Autopilot stopped: the Alpaca practice keys are not set on the server.');
     const [acct, clock] = await Promise.all([h.alpaca('GET', '/v2/account'), h.alpaca('GET', '/v2/clock').catch(() => null)]);
-    const equity = +acct.equity; mem.equity = equity;
+    const equity = +acct.equity, cfg = sized(cfg0, +acct.last_equity || equity); mem.equity = equity;
     if (!clock) return hold('waiting: could not read the market clock');
     if (!clock.is_open) {                                                         // sleep until the open (checked again at least every 6 hours)
       const open = Date.parse(clock.next_open), cap = now.getTime() + 6 * 36e5;
@@ -148,6 +160,7 @@ export async function status(h) {
   try {
     const [a, clock, pos, open, mine] = await Promise.all([h.alpaca('GET', '/v2/account'), h.alpaca('GET', '/v2/clock').catch(() => null), h.alpaca('GET', '/v2/positions'),
       h.alpaca('GET', '/v2/orders?status=open&limit=200&nested=false'), autoToday(h, now)]);
+    if (cfg.follow) out.limits = lim(sized(cfg, +a.last_equity || +a.equity), minScore);
     out.account = { equity: +a.equity, cash: +a.cash, last_equity: +a.last_equity, dayPL: +a.equity - +a.last_equity, status: a.status, trading_blocked: !!a.trading_blocked };
     out.clock = clock && { is_open: clock.is_open, next_open: clock.next_open, next_close: clock.next_close };
     const sells = open.filter(o => o.side === 'sell');
@@ -191,9 +204,11 @@ export async function control(h, action, body = {}) {
     await h.db.patch({ estop: false });
     if (s.estop) await ev('reset', 'Emergency stop cleared. Autopilot stays off until you start it.');
   } else if (action === 'rules') {
-    const cfg = rules(body.cfg), minScore = cleanScore(body.minScore ?? s.min_score), l = lim(cfg, minScore);
+    let cfg = rules(body.cfg); const minScore = cleanScore(body.minScore ?? s.min_score);
+    if (cfg.follow && h.keys) try { const a = await h.alpaca('GET', '/v2/account'); cfg = sized(cfg, +a.last_equity || +a.equity); } catch { /* keep the saved dollar numbers until the account can be read */ }
+    const l = lim(cfg, minScore), share = cfg.follow ? ` · sized to the account: ${cfg.risk_trade_pct}% a trade, ${cfg.risk_day_pct}% a day, using ${cfg.use_pct}% of it` : '';
     await h.db.patch({ cfg, min_score: minScore });
-    await ev('rules', `Rules saved: ${tradesText(l)} · $${money(l.lossEach)} at risk each · stop for the day at -$${money(l.lossDay)} · buys ${l.from} to ${l.to} ET · flat by ${l.flat} ET · ideas scoring ${minScore}+`);
+    await ev('rules', `Rules saved: ${tradesText(l)} · $${money(l.lossEach)} at risk each · stop for the day at -$${money(l.lossDay)}${share} · buys ${l.from} to ${l.to} ET · flat by ${l.flat} ET · ideas scoring ${minScore}+`);
   } else throw bad('Unknown action.');
   return status(h);
 }

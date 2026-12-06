@@ -63,6 +63,7 @@
   const CAPS = { max_position_pct: 50 };   // the server never goes past these, so the boxes show what is really enforced
   const stat = (name, value, cls) => el('div', 'stat', el('span', '', name), el('b', cls || '', value));
 
+  function follow() { const on = $('r_follow').checked; $('pctBox').hidden = !on; $('usdBox').hidden = on; }   // percent boxes or dollar boxes, never both
   function buttons() {
     const s = last, off = busy || !s;
     $('bStart').textContent = s && s.mode === 'paused' ? 'Resume' : 'Start';
@@ -121,8 +122,11 @@
       el('p', 'when', when(e.t, s.now)), el('p', 'what', e.body))), 'No activity yet.');
 
     const l = s.limits || {};
-    $('rulesLine').textContent = `${l.trades ? 'Up to ' + l.trades + ' trades a day' : 'No limit on trades a day'} · ${usd(l.lossEach)} at risk each · stops for the day at −${usd(l.lossDay)}`;
-    if (!dirty) { $('r_minScore').value = s.minScore; for (const k of Object.keys(s.cfg || {})) { const f = $('r_' + k); if (f) f.value = k.startsWith('no_') || k === 'flat_by' ? String(s.cfg[k]).padStart(5, '0') : CAPS[k] ? Math.min(s.cfg[k], CAPS[k]) : s.cfg[k]; } }
+    $('rulesLine').textContent = `${l.trades ? 'Up to ' + l.trades + ' trades a day' : 'No limit on trades a day'} · ${usd(l.lossEach)} at risk each · stops for the day at −${usd(l.lossDay)}${l.follow ? ' · follows your balance' : ''}`;
+    $('pctNow').textContent = l.follow ? `Today that is ${usd(l.lossEach)} a trade, ${usd(l.lossDay)} a day, and up to ${usd(l.each)} in one stock.` : 'The dollar amounts are worked out from your balance at the start of each day.';
+    if (!dirty) { $('r_minScore').value = s.minScore; for (const k of Object.keys(s.cfg || {})) { const f = $('r_' + k); if (!f) continue;
+      if (f.type === 'checkbox') f.checked = !!s.cfg[k]; else f.value = k.startsWith('no_') || k === 'flat_by' ? String(s.cfg[k]).padStart(5, '0') : CAPS[k] ? Math.min(s.cfg[k], CAPS[k]) : s.cfg[k]; }
+      follow(); }
     buttons(); clock();
   }
 
@@ -164,10 +168,10 @@
   $('bEstop').addEventListener('click', () => $('confirm').showModal());
   $('cNo').addEventListener('click', () => $('confirm').close());
   $('cYes').addEventListener('click', async () => { $('confirm').close(); await act('estop', null, 'Emergency stop done. Autopilot is off.'); window.scrollTo(0, 0); });
-  $('rules').addEventListener('input', () => { dirty = true; $('rulesMsg').textContent = 'Not saved yet.'; });
+  $('rules').addEventListener('input', () => { dirty = true; follow(); $('rulesMsg').textContent = 'Not saved yet.'; });
   $('rules').addEventListener('submit', async ev => {
     ev.preventDefault();
-    const cfg = {}; for (const f of $('rules').querySelectorAll('input')) if (f.id !== 'r_minScore') cfg[f.id.slice(2)] = f.value;
+    const cfg = {}; for (const f of $('rules').querySelectorAll('input')) if (f.id !== 'r_minScore') cfg[f.id.slice(2)] = f.type === 'checkbox' ? f.checked : f.value;
     const was = dirty; dirty = false;                                   // so the saved (cleaned and capped) numbers come back into the boxes
     if (await act('rules', { cfg, minScore: $('r_minScore').value })) $('rulesMsg').textContent = 'Saved. The server keeps numbers inside its safety limits.';
     else dirty = was;
