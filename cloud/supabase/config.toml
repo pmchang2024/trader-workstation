@@ -1,0 +1,7 @@
+# Settings for the Supabase CLI. Run it from the cloud/ folder:
+#   supabase functions deploy autopilot --project-ref YOUR-PROJECT-REF
+project_id = "trader-workstation"
+
+# The function checks callers itself (the schedule's token, or your login), so the gateway's own check is off.
+[functions.autopilot]
+verify_jwt = false

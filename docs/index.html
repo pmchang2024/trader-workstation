@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Autopilot · Trader Workstation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Scripts and styles only from this folder; the only place this page may talk to is your Supabase project. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://*.supabase.co; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#080b12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Autopilot">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+
+<!-- Sign in. Nothing about the account is fetched until this succeeds. -->
+<main id="login" class="view" hidden>
+  <div class="brand">
+    <img src="icon-192.png" alt="" width="72" height="72">
+    <h1>Autopilot</h1>
+    <p>Trader Workstation · practice account</p>
+  </div>
+  <form id="loginForm" class="card" autocomplete="on" novalidate>
+    <label for="email">Email</label>
+    <input id="email" name="email" type="email" inputmode="email" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+    <label for="pw">Password</label>
+    <input id="pw" name="password" type="password" autocomplete="current-password" required>
+    <p id="loginErr" class="err" role="alert" hidden></p>
+    <button id="loginBtn" class="btn primary wide" type="submit">Sign in</button>
+  </form>
+  <p class="fine">Educational, not financial advice. Practice money only.</p>
+</main>
+
+<!-- The control page -->
+<main id="app" class="view" hidden>
+  <header class="top">
+    <div class="title"><h1>Autopilot</h1><span class="chip">Practice account</span></div>
+    <button id="signOut" class="link" type="button">Sign out</button>
+  </header>
+
+  <section id="stateCard" class="card state" aria-live="polite">
+    <div class="wordrow"><span id="dot" class="dot" aria-hidden="true"></span><span id="stateWord" class="word">…</span></div>
+    <p id="stateLine" class="line">Loading…</p>
+    <p id="stateMeta" class="meta"></p>
+  </section>
+
+  <div id="notes"></div>
+
+  <section class="controls" aria-label="Autopilot controls">
+    <button id="bStart" class="btn go" type="button" disabled>Start</button>
+    <button id="bPause" class="btn" type="button" disabled>Pause</button>
+    <button id="bStop" class="btn" type="button" disabled>Stop</button>
+  </section>
+  <button id="bReset" class="btn wide" type="button" hidden>Clear the emergency stop</button>
+
+  <section class="card">
+    <h2>Account</h2>
+    <div id="acct"></div>
+  </section>
+
+  <section class="card">
+    <h2>Positions</h2>
+    <div id="positions" class="list"></div>
+  </section>
+
+  <section class="card">
+    <h2>Autopilot's trades today</h2>
+    <div id="today" class="list"></div>
+  </section>
+
+  <section class="card">
+    <h2>Watching</h2>
+    <p id="watchAt" class="meta"></p>
+    <div id="watch" class="list"></div>
+  </section>
+
+  <section class="card">
+    <h2>Recent activity</h2>
+    <div id="events" class="list"></div>
+  </section>
+
+  <details class="card" id="rulesBox">
+    <summary><span>Rules</span><span id="rulesLine" class="meta"></span></summary>
+    <form id="rules" novalidate>
+      <label for="r_minScore">Only ideas scoring at least (50 to 100)</label>
+      <input id="r_minScore" type="number" inputmode="numeric" min="50" max="100" step="1">
+      <label for="r_max_trades_per_day">Trades a day (5 at most)</label>
+      <input id="r_max_trades_per_day" type="number" inputmode="numeric" min="1" max="5" step="1">
+      <label for="r_max_loss_per_trade_usd">Most to lose on one trade ($)</label>
+      <input id="r_max_loss_per_trade_usd" type="number" inputmode="decimal" min="1" step="any">
+      <label for="r_max_daily_loss_usd">Stop buying for the day after losing ($)</label>
+      <input id="r_max_daily_loss_usd" type="number" inputmode="decimal" min="1" step="any">
+      <label for="r_budget">Money Autopilot may use ($)</label>
+      <input id="r_budget" type="number" inputmode="decimal" min="1" step="any">
+      <label for="r_max_position_pct">Biggest position (% of that money, 50 at most)</label>
+      <input id="r_max_position_pct" type="number" inputmode="decimal" min="1" max="100" step="any">
+      <label for="r_max_order_usd">Biggest single order ($)</label>
+      <input id="r_max_order_usd" type="number" inputmode="decimal" min="1" step="any">
+      <label for="r_min_order_usd">Smallest order worth placing ($)</label>
+      <input id="r_min_order_usd" type="number" inputmode="decimal" min="0" step="any">
+      <label for="r_min_reward_risk">Least reward for the risk (1 means equal)</label>
+      <input id="r_min_reward_risk" type="number" inputmode="decimal" min="0" max="20" step="any">
+      <label for="r_no_entries_before">Start buying at (New York time)</label>
+      <input id="r_no_entries_before" type="time">
+      <label for="r_no_entries_after">Stop buying at (New York time)</label>
+      <input id="r_no_entries_after" type="time">
+      <label for="r_flat_by">Sell Autopilot's trades by (New York time)</label>
+      <input id="r_flat_by" type="time">
+      <label for="r_blocked">Never trade these (symbols, separated by spaces)</label>
+      <input id="r_blocked" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <button id="rulesSave" class="btn primary wide" type="submit">Save Rules</button>
+      <p id="rulesMsg" class="meta" role="status"></p>
+    </form>
+  </details>
+
+  <p class="fine">Educational, not financial advice. Practice money only.<br><span id="updated"></span></p>
+</main>
+
+<!-- Always within reach of your thumb -->
+<div id="bar" class="bar" hidden>
+  <button id="bEstop" class="btn danger wide" type="button">EMERGENCY STOP</button>
+</div>
+
+<dialog id="confirm" aria-labelledby="cTitle">
+  <h2 id="cTitle">Stop everything now?</h2>
+  <p>This turns Autopilot off, cancels every open order and sells everything held in the practice account, right away.</p>
+  <p>Autopilot stays off until you clear the emergency stop.</p>
+  <div class="row">
+    <button id="cNo" class="btn" type="button">Cancel</button>
+    <button id="cYes" class="btn danger" type="button">Yes, stop everything</button>
+  </div>
+</dialog>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

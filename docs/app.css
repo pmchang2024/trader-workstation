@@ -1,0 +1,105 @@
+/* Autopilot on your phone. Colours are the Trader Workstation app's own (theme.css). */
+:root{
+  --bg:#080b12;--panel:#0d111b;--panel2:#121826;--line:#1c2535;--line2:#3a4a66;
+  --mid:#93a1b6;--text:#d5deea;--cy:#52d6e8;--or:#ff7a3d;--yl:#ffd23f;--green:#4be3a0;--red:#ff5c8a;--stop:#e5264f;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+  -webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain}
+h1,h2,p{margin:0}
+.view{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 16px) calc(env(safe-area-inset-right) + 16px) 24px calc(env(safe-area-inset-left) + 16px)}
+#app{padding-bottom:calc(env(safe-area-inset-bottom) + 112px)}   /* room for the emergency stop bar */
+
+/* sign in */
+.brand{text-align:center;margin:8vh 0 24px}
+.brand img{border-radius:16px;display:block;margin:0 auto 12px}
+.brand h1{font-size:28px;letter-spacing:.01em}
+.brand p{color:var(--mid);font-size:15px;margin-top:4px}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 12px}
+.card h2,summary{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--mid)}
+.card h2{margin-bottom:10px}
+
+label{display:block;font-size:14px;color:var(--mid);margin:14px 0 6px}
+form label:first-child{margin-top:0}
+input{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font:inherit;font-size:16px}   /* 16px keeps iPhones from zooming in */
+input:focus-visible,.btn:focus-visible,.link:focus-visible,summary:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+
+.btn{min-height:52px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);font:inherit;font-size:17px;font-weight:600;cursor:pointer;touch-action:manipulation}
+.btn:active:not(:disabled){transform:scale(.985)}
+.btn:disabled{opacity:.38;cursor:default}
+.btn.wide{display:block;width:100%}
+.btn.primary{background:var(--cy);border-color:var(--cy);color:#04121a}
+.btn.go{background:var(--green);border-color:var(--green);color:#04170f}
+.btn.danger{background:var(--stop);border-color:var(--stop);color:#fff;letter-spacing:.04em}
+form .btn{margin-top:18px}
+.link{background:none;border:0;color:var(--cy);font:inherit;font-size:15px;min-height:44px;padding:0 4px;cursor:pointer}
+.err{color:var(--red);font-size:15px;margin-top:12px}
+.fine{color:var(--mid);font-size:13px;text-align:center;margin-top:18px}
+
+/* top of the control page */
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.title h1{font-size:22px}
+.chip{font-size:12px;font-weight:600;color:var(--yl);border:1px solid rgba(255,210,63,.45);border-radius:999px;padding:2px 9px;white-space:nowrap}
+
+.state .wordrow{display:flex;align-items:center;gap:10px}
+.dot{width:14px;height:14px;border-radius:50%;background:var(--line2);flex:none}
+.word{font-size:34px;font-weight:800;letter-spacing:.02em;line-height:1.1}
+.line{margin-top:8px;font-size:16px;overflow-wrap:anywhere}
+.meta{color:var(--mid);font-size:13px;margin-top:6px}
+.state.on .dot{background:var(--green);box-shadow:0 0 0 4px rgba(75,227,160,.18)} .state.on .word{color:var(--green)}
+.state.paused .dot{background:var(--yl)} .state.paused .word{color:var(--yl)}
+.state.estop{border-color:var(--stop)} .state.estop .dot{background:var(--stop)} .state.estop .word{color:var(--red)}
+@media (prefers-reduced-motion:no-preference){ .state.on .dot{animation:beat 2.4s ease-in-out infinite} @keyframes beat{50%{box-shadow:0 0 0 8px rgba(75,227,160,0)}} }
+
+.note{border:1px solid rgba(255,210,63,.45);background:rgba(255,210,63,.07);border-radius:12px;padding:12px 14px;margin:0 0 12px;font-size:15px;overflow-wrap:anywhere}
+.note.bad{border-color:rgba(255,92,138,.55);background:rgba(255,92,138,.08)}
+
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
+#bReset{margin:0 0 12px}
+
+.stat{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:6px 0}
+.stat span{color:var(--mid);font-size:15px}
+.stat b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gain{color:var(--green)} .loss{color:var(--red)}
+
+.list .item{padding:10px 0;border-top:1px solid var(--line)}
+.list .item:first-child{border-top:0;padding-top:0}
+.list .item:last-child{padding-bottom:0}
+.item .head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.item .head b{font-size:17px}
+.item .head .num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.item .sub{color:var(--mid);font-size:14px;margin-top:2px;overflow-wrap:anywhere}
+.item .tag{font-size:11px;font-weight:600;color:var(--cy);border:1px solid rgba(82,214,232,.4);border-radius:999px;padding:1px 7px;margin-left:8px;vertical-align:2px}
+.item.ev .when{color:var(--mid);font-size:12px}
+.item.ev .what{font-size:15px;overflow-wrap:anywhere}
+.item.ev.buy .what{color:var(--green)} .item.ev.estop .what,.item.ev.error .what{color:var(--red)} .item.ev.near .what{color:var(--cy)}
+.empty{color:var(--mid);font-size:15px}
+
+details.card{padding:0}
+summary{list-style:none;cursor:pointer;padding:16px;min-height:52px;display:flex;flex-direction:column;gap:2px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'Tap to change';font-size:12px;letter-spacing:0;text-transform:none;color:var(--cy);font-weight:500}
+details[open] summary::after{content:'Tap to close'}
+summary .meta{letter-spacing:0;text-transform:none;font-weight:400;margin-top:2px}
+details form{padding:0 16px 16px}
+
+/* the emergency stop: fixed to the bottom so it is always in reach */
+.bar{position:fixed;left:0;right:0;bottom:0;padding:12px calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 12px) calc(env(safe-area-inset-left) + 16px);
+  background:linear-gradient(to top,var(--bg) 70%,rgba(8,11,18,0))}
+.bar .btn{max-width:528px;margin:0 auto;min-height:60px;font-size:18px}
+
+dialog{border:1px solid var(--stop);border-radius:16px;background:var(--panel);color:var(--text);padding:20px;width:min(92vw,420px)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+dialog h2{font-size:20px;margin-bottom:10px}
+dialog p{font-size:16px;margin-bottom:10px}
+dialog .row{display:grid;grid-template-columns:1fr;gap:10px;margin-top:16px}
+dialog .row .danger{order:-1}
+dialog .btn{font-size:16px}
+
+.toast{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 96px);max-width:528px;margin:0 auto;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:12px 14px;font-size:15px;z-index:5;overflow-wrap:anywhere}
+.toast.bad{border-color:var(--red)}

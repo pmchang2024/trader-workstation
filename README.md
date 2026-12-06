@@ -55,6 +55,20 @@ Everything on it is real: `autopilot.js` records what it saw at each look (`/api
 ## Autopilot (practice account only)
 `autopilot.js` runs inside the local server, so there is one Autopilot no matter which page is open. Turn it on or off from the Agents page (the AUTOPILOT button, the box in the Ideas panel, or the `AUTO` command) or from the Workstation; it asks first. When on, it buys the agents' ideas on the Alpaca **paper** account when a price climbs above its buy level, with the stop and goal attached, inside the limits in your Rules, and sells its own positions before the close. It is always off when the app starts, stops when the app quits, and refuses to start on a live account.
 
+## Autopilot in the cloud (phone control)
+Autopilot can also run with the Mac off. `cloud/` holds a copy of the same rules that runs on Supabase's free plan every 30 seconds, keeps its state in a hosted database, and trades the Alpaca **paper** account only. `docs/` is a phone page (installable to the home screen) behind a login: status, positions, recent activity, Rules, and Start, Pause, Stop and an Emergency Stop. The broker keys live only in the server's secrets. Run one Autopilot at a time, the cloud one or the Mac one.
+
+Deploy, in short (full steps in [cloud/README.md](cloud/README.md)):
+1. Make a free Supabase project and run `cloud/supabase/migrations/001_cloud_autopilot.sql` in its SQL Editor.
+2. Set the engine's address: `update public.ap_private set fn_url = 'https://YOUR-PROJECT-REF.supabase.co/functions/v1/autopilot' where id = 1;`
+3. From `cloud/`: `supabase functions deploy autopilot --no-verify-jwt --project-ref YOUR-PROJECT-REF`
+4. Add the secrets (Edge Functions, Secrets): `ALPACA_KEY` and `ALPACA_SECRET` from Alpaca's Paper Trading page. Optional: `IDEAS_URL`.
+5. Add your one user (Authentication, Users), make it the owner (`update public.ap_private set owner_id = ...`), and turn off new sign-ups.
+6. Put the project address and publishable key in `docs/config.js`, and serve `docs/` with GitHub Pages (`main`, `/docs`).
+7. Keep `.github/workflows/research.yml` on GitHub so `ideas.json` is refreshed on weekdays.
+
+Tests that need no network or keys: `node cloud/test/engine.test.mjs`, `node cloud/test/rules_parity.mjs`, and `node cloud/test/phone-preview.mjs` (the phone page with a pretend account at http://localhost:8795).
+
 ## Desk helper
 `helper.js` adds Sterling, a small Wall Street character on every page. He waits a moment before he shows up, and he does not chase a moving pointer: rest it somewhere and, after about a second, he walks over and says what it is in plain words; click his head to ask a question (what a word means, how a stock is doing, today's ideas, whether Autopilot is on). His answers come from notes built into the file and from this app's own data. No AI service is called and nothing costs money. He explains and never says what to buy or sell. The HELPER switch in the bottom-left corner turns him on or off (it is remembered); his chat box can also mute his comments. The waits and walking speed are the constants `APPEAR`, `WALK` and `SPEED` in `helper.js`.
 
