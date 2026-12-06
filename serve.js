@@ -3,7 +3,7 @@ const http = require('http'), https = require('https'), fs = require('fs'), path
 const PORT = +process.env.PORT || 8781;
 const FILES = { '/': ['index.html', 'text/html; charset=utf-8'], '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/pulse': ['pulse.html', 'text/html; charset=utf-8'], '/pulse.js': ['pulse.js', 'text/javascript; charset=utf-8'],
-  '/theme.css': ['theme.css', 'text/css; charset=utf-8'], '/tron.css': ['tron.css', 'text/css; charset=utf-8'], '/nav.js': ['nav.js', 'text/javascript; charset=utf-8'], '/simple.js': ['simple.js', 'text/javascript; charset=utf-8'], '/helper.js': ['helper.js', 'text/javascript; charset=utf-8'], '/broker-ui.js': ['broker-ui.js', 'text/javascript; charset=utf-8'], '/robinhood-ui.js': ['robinhood-ui.js', 'text/javascript; charset=utf-8'],
+  '/theme.css': ['theme.css', 'text/css; charset=utf-8'], '/tron.css': ['tron.css', 'text/css; charset=utf-8'], '/nav.js': ['nav.js', 'text/javascript; charset=utf-8'], '/session.js': ['session.js', 'text/javascript; charset=utf-8'], '/simple.js': ['simple.js', 'text/javascript; charset=utf-8'], '/helper.js': ['helper.js', 'text/javascript; charset=utf-8'], '/broker-ui.js': ['broker-ui.js', 'text/javascript; charset=utf-8'], '/robinhood-ui.js': ['robinhood-ui.js', 'text/javascript; charset=utf-8'],
   '/agents-ui.js': ['agents-ui.js', 'text/javascript; charset=utf-8'],
   '/quant': ['quant.html', 'text/html; charset=utf-8'], '/quant.js': ['quant.js', 'text/javascript; charset=utf-8'],
   '/terminal': ['terminal.html', 'text/html; charset=utf-8'], '/terminal.js': ['terminal.js', 'text/javascript; charset=utf-8'],

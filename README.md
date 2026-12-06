@@ -28,6 +28,9 @@ The bottom of the menu switches the look between **Tron** (black, glowing cyan l
 
 The Tron look is a theme, not a set of per-page patches. Its colours are tokens at the top of section 2 of `tron.css` (background, glass panel, text, cyan and orange accents, gain green and loss red, chart grid and axis colours). Pages read them through CSS variables; the charts (Lightweight Charts, Plotly and the hand-drawn ones) read the same tokens through `NAV.tok()`, so switching the look redraws the page. Panels are see-through glass with faint scan lines; pop-ups are frosted. The moving parts (grid floor, the light on the header, the band of light on key panels) only change `transform` and `opacity`, so they do not compete with price updates, and they stop when the Mac is set to reduce motion. It changes how things look only: no trading logic, data or layout.
 
+## The market clock
+`session.js` works out which part of the trading day it is in New York, and every page's status label uses it: overnight session (9:00 p.m. to 4:00 a.m.), pre-market (4:00 to 9:30 a.m.), market open (9:30 a.m. to 4:00 p.m.), after hours (4:00 to 8:00 p.m.), nightly pause (8:00 to 9:00 p.m.), or closed. The overnight session is new: Nasdaq and NYSE Arca were scheduled to start it on Sunday, Dec 6, 2026 (checked that day; the sources were written before launch, so re-check before relying on it). The clock only names the session. It changes no trading rule: "market open" still means the regular session, Autopilot still buys only inside its own window, and the free prices here do not update overnight. Holidays and half days come from a fixed list for 2026 and 2027.
+
 ## Trade Book
 `/book` (TRADE BOOK in the menu, or type `BOOK` on the Agents page) shows every trade and what it gained or lost:
 

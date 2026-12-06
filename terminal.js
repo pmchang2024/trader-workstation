@@ -256,9 +256,9 @@ function renderMem() {
   HUB.memory.note = `${M.replayed} replayed + ${M.live} real ideas remembered`;
 }
 function renderHead() {
-  const r = T.agents?.result, M = r?.memory, b = T.broker, n = ny(), wk = !['Sat', 'Sun'].includes(n.wd), open = b?.clock ? b.clock.is_open : wk && n.min >= 570 && n.min < 960, B = r?.brief, au = T.auto?.on;
+  const r = T.agents?.result, M = r?.memory, b = T.broker, n = ny(), wk = !['Sat', 'Sun'].includes(n.wd), open = b?.clock ? b.clock.is_open : wk && n.min >= 570 && n.min < 960, B = r?.brief, au = T.auto?.on, mc = window.MarketClock ? MarketClock.at(n.date, n.min) : null;
   $('#stS').textContent = r?.studied || universe().length || '—'; $('#stH').textContent = (T.live?.stats.headlines || T.news.length || 0).toLocaleString('en-US') || '—'; $('#stI').textContent = r ? ideas().length : '—'; $('#stM').textContent = M ? (M.replayed + M.live).toLocaleString('en-US') : '—';
-  $('#status').innerHTML = `MARKET <span class="${open ? 'up' : 'w'}">${open ? 'OPEN' : wk && n.min < 570 ? 'OPENS 09:30 ET' : 'CLOSED'}</span> · NEWS <span class="w">${B ? esc(B.mood.word) : '—'}</span> · AUTOPILOT <span class="${au ? 'up' : 'w'}">${au ? 'ON' : 'off'}</span> · BROKER <span class="w">${b?.connected ? 'Alpaca ' + esc(b.mode) : 'not connected'}</span>`;
+  $('#status').innerHTML = `MARKET <span class="${open ? 'up' : 'w'}">${open ? 'OPEN' : mc && mc.key === 'pre' ? 'PRE-MARKET · OPENS 09:30 ET' : mc && mc.key !== 'regular' ? mc.label : wk && n.min < 570 ? 'OPENS 09:30 ET' : 'CLOSED'}</span> · NEWS <span class="w">${B ? esc(B.mood.word) : '—'}</span> · AUTOPILOT <span class="${au ? 'up' : 'w'}">${au ? 'ON' : 'off'}</span> · BROKER <span class="w">${b?.connected ? 'Alpaca ' + esc(b.mode) : 'not connected'}</span>`;
   $('#brLine').innerHTML = B ? `<span class="y">MORNING BRIEF</span> ${esc(B.market?.line || '')}${B.topics.length ? ` <span class="d">Talk of the day: ${B.topics.map(([t, c]) => `${esc(t)} ${c}`).join(' · ')}</span>` : ''}` : '';
 }
 function renderAgents() { renderSteps(); renderList(); renderIdeas(); renderMem(); renderHead(); renderAccount(); }

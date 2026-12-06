@@ -163,7 +163,8 @@ function tick() {
   const open = trading && n.min >= 570 && n.min < close;
   $('#clock').textContent = `${n.hms} ET · ${n.wd}`;
   $('#mkt').className = 'pill ' + (open ? 'g' : 'a');
-  $('#mkt').innerHTML = `<span class="dot"></span>${!trading ? 'CLOSED' : open ? 'MARKET OPEN' : n.min < 570 ? 'PRE-MARKET' : 'AFTER HOURS'}`;
+  const mc = window.MarketClock ? MarketClock.at(n.date, n.min) : null;   // which part of the day it is, in words (session.js)
+  $('#mkt').innerHTML = `<span class="dot"></span>${open ? 'MARKET OPEN' : mc && mc.key !== 'regular' ? mc.label : !trading ? 'CLOSED' : n.min < 570 ? 'PRE-MARKET' : 'AFTER HOURS'}`; if (mc) $('#mkt').dataset.tip = mc.tip;
 }
 document.body.addEventListener('click', e => {
   const t = e.target.closest('[data-topic]'); if (t) { S.topic = t.dataset.topic && S.topic !== t.dataset.topic ? t.dataset.topic : null; render(); return; }

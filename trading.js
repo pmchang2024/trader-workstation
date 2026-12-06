@@ -122,7 +122,8 @@ function agents(a) {
     : !on ? `<b>Autopilot is off.</b> The agents are still looking at ${watch.length} idea${s(watch.length)}, but nothing will be bought until you turn it on with the AUTOPILOT button.${hold}`
     : live ? `<b>Autopilot is on and trading.</b> It is checking ${watch.length} idea${s(watch.length)} every 20 seconds${top ? (above[0] ? `: <b>${esc(top.sym)}</b> is above its buy level.` : `. Closest: <b>${esc(top.sym)}</b>, ${(-top.gap * 100).toFixed(2)}% under its buy level.`) : '.'}${hold}`
     : `<b>Autopilot is on, but not buying right now:</b> ${esc(plain(a.state, L, a))}.${hold}`;
-  $('#mkt').innerHTML = mo ? '<span class="up">● MARKET OPEN</span>' : '<span class="d">○ MARKET CLOSED</span>';
+  const mc = window.MarketClock ? MarketClock.now() : null, part = mc && mc.key !== 'regular' && mc.key !== 'closed' ? mc.label : 'MARKET CLOSED';   // which part of the day it is, in words (session.js)
+  $('#mkt').innerHTML = mo ? '<span class="up">● MARKET OPEN</span>' : `<span class="d">○ ${part}</span>`; if (mc) $('#mkt').dataset.tip = mc.tip + ' Autopilot only buys in the regular session.';
   // header
   $('#stA').textContent = on ? 'ON' : 'OFF'; $('#stAw').className = on ? 'up' : 'off'; $('#stW').textContent = watch.length; $('#stO').textContent = T.book ? open.length : '—';
   $('#stN').textContent = L ? `${used} / ${L.trades}` : used; const day = T.book?.totals?.day; $('#stD').textContent = day == null ? '—' : sgn(day); $('#stDw').className = day == null ? '' : ud(day);

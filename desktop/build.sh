@@ -7,7 +7,7 @@ TMP="desktop/.build"
 rm -rf "$APP" "$TMP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/web" "$TMP"
 
 echo "→ copying pages"
-cp index.html app.js pulse.html pulse.js theme.css tron.css nav.js simple.js helper.js broker.js broker-ui.js robinhood-ui.js quant.html quant.js terminal.html terminal.js autopilot.js feeds.js live.js ledger.js book.html book.js trading.html trading.js agents.js agents-ui.js research.js memory.js targets.json serve.js "$APP/Contents/Resources/web/"
+cp index.html app.js pulse.html pulse.js theme.css tron.css nav.js session.js simple.js helper.js broker.js broker-ui.js robinhood-ui.js quant.html quant.js terminal.html terminal.js autopilot.js feeds.js live.js ledger.js book.html book.js trading.html trading.js agents.js agents-ui.js research.js memory.js targets.json serve.js "$APP/Contents/Resources/web/"
 
 echo "→ compiling app"
 NODE="$(command -v node || true)"

@@ -42,11 +42,13 @@ function session(date, wd) {
   return { open: 570, close: EARLY.has(date) ? 780 : 960, early: EARLY.has(date) };
 }
 function market() {
-  const n = ny(), s = session(n.date, n.wd);
-  if (!s) return { open: false, n, s, label: HOL.has(n.date) ? 'CLOSED · holiday' : 'CLOSED · weekend' };
-  if (n.min < s.open) return { open: false, n, s, label: 'PRE-MARKET' };
-  if (n.min >= s.close) return { open: false, n, s, label: 'CLOSED · after hours' };
-  return { open: true, n, s, label: s.early ? 'OPEN · closes 1:00' : 'MARKET OPEN' };
+  const n = ny(), s = session(n.date, n.wd), mc = window.MarketClock ? MarketClock.at(n.date, n.min) : null;
+  // which part of the day it is, in words (session.js). "open" below still means the regular session only.
+  const off = old => (mc && mc.key !== 'regular' ? mc.label + (mc.why ? ' · ' + mc.why : '') : old), tip = mc ? mc.tip : '';
+  if (!s) return { open: false, n, s, tip, label: off(HOL.has(n.date) ? 'CLOSED · holiday' : 'CLOSED · weekend') };
+  if (n.min < s.open) return { open: false, n, s, tip, label: off('PRE-MARKET') };
+  if (n.min >= s.close) return { open: false, n, s, tip, label: off('CLOSED · after hours') };
+  return { open: true, n, s, tip, label: s.early ? 'OPEN · closes 1:00' : 'MARKET OPEN' };
 }
 // rule times move 3h earlier on a 1:00 p.m. early close (as in the skill)
 const ruleMin = (key, date) => { const m = hm2min(S.cfg[key]); return m == null ? null : m - (EARLY.has(date) ? 180 : 0); };
@@ -906,7 +908,7 @@ function download(name, text, type) { const a = document.createElement('a'); a.h
 // ======================= clock & timers =======================
 function tick() {
   const mk = market(); $('#clock').textContent = `${mk.n.hm}:${String(mk.n.sec).padStart(2, '0')} ET · ${mk.n.wd}`;
-  $('#mkt').className = 'pill ' + (mk.open ? 'g' : 'a'); $('#mkt').innerHTML = `<span class="dot"></span>${mk.label}`;
+  $('#mkt').className = 'pill ' + (mk.open ? 'g' : 'a'); $('#mkt').innerHTML = `<span class="dot"></span>${mk.label}`; if (mk.tip) $('#mkt').dataset.tip = mk.tip;
   checkClockAlerts();
 }
 async function boot() {

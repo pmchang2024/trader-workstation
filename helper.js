@@ -13,7 +13,7 @@
   const POINT = [
     // every page
     ['#clock', 'New York time. The stock market runs on it: open 9:30 in the morning, closed 4:00 in the afternoon.'],
-    ['#mkt', 'Is the market open? Outside 9:30 to 4:00 New York time, and on weekends and holidays, prices mostly sit still.'],
+    ['#mkt', 'Which part of the trading day it is. The regular session is 9:30 to 4:00 New York time. Around it come pre-market, after hours, and a new overnight session from 9:00 at night to 4:00 in the morning. Outside the regular session few people trade, and the free prices here mostly sit still.'],
     ['.foot', 'The fine print, and it matters: prices are free and can be late, and none of this is financial advice.'],
     // Agents (home)
     ['#kRun', 'Press this and the ten agents go to work: pick stocks, read the news, measure charts, look for setups, check their memory, and hand you ideas.'],
@@ -197,7 +197,8 @@
     if (/^how (are|r) (you|u)|how's it going|what's up/.test(t)) return 'Still standing, which on this street counts as a good day. What do you want explained?';
     const hi = /^(hi|hey|hello|yo|sup)\b/.test(t); if (hi) return 'Morning, kid. Point at anything and I will tell you what it is. Or ask me a word: stop, score, Autopilot.';
     if (has('market') && has('open', 'closed', 'close', 'hours', 'when')) { const n = nyNow(), wk = !['Sat', 'Sun'].includes(n.wd), open = wk && n.min >= 570 && n.min < 960;
-      return `Regular hours are 9:30 in the morning to 4:00 in the afternoon, New York time, Monday to Friday, shut on market holidays. Right now by the clock it ${open ? 'should be open' : 'is closed'}${open ? ', unless today is a holiday' : ''}.`; }
+      const mc = window.MarketClock ? MarketClock.now() : null, part = mc && mc.key !== 'regular' && mc.key !== 'closed' ? ` Right now it is the ${mc.label.toLowerCase()}.` : '';
+      return `Regular hours are 9:30 in the morning to 4:00 in the afternoon, New York time, Monday to Friday, shut on market holidays. Right now by the clock the regular session ${open ? 'should be open' : 'is closed'}${open ? ', unless today is a holiday' : ''}.${part} Around it: pre-market from 4:00 in the morning, after hours until 8:00 in the evening, and a new overnight session from 9:00 at night to 4:00 in the morning that Nasdaq and NYSE Arca were scheduled to start on Sunday, Dec 6, 2026. Autopilot only buys in the regular session.`; }
     if (has('idea')) { try { const j = await api('/api/agents/ideas', true), dis = new Set(LS.get('ideas.dismissed', [])), L = (j.result?.ideas || []).filter(i => !dis.has(i.id));
         if (!j.result) return 'The agents have not run yet. Press RUN THE AGENTS on the Agents page.';
         return L.length ? `The agents kept ${L.length}: ` + L.slice(0, 4).map(i => `${i.sym} (score ${i.score}, a buy only above ${money(i.trigger)}, stop ${money(i.stop)})`).join('; ') + '. Ideas, not orders.' : 'No idea passed your targets on the last run. That is a normal day.'; }
