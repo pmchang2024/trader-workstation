@@ -69,6 +69,11 @@ test('results are grouped by the idea score, best group first', () => {
   const s = score({ done: [row({ score: 92 }), row({ score: 81, exit_price: 99 }), row({ score: 88 }), row({ score: 70 }), row({ score: null })] });
   assert.deepEqual(s.byScore.map(g => [g.label, g.n, g.wins]), [['90 and up', 1, 1], ['80 to 89', 2, 1], ['70 to 79', 1, 1], ['no score kept', 1, 1]]);
 });
+test('results are grouped by the kind of setup, most trades first, unrecorded ones last', () => {
+  const s = score({ done: [row({ setup: 'breakout20', setup_name: 'New 20-day high' }), row({ setup: 'pullback', setup_name: 'Dip in an uptrend', exit_price: 99 }), row({ setup: 'breakout20', setup_name: 'New 20-day high', exit_price: 99 }), row(), row({ setup: 'leader' })] });
+  assert.deepEqual(s.bySetup.map(g => [g.label, g.n, g.wins]), [['New 20-day high', 2, 1], ['Dip in an uptrend', 1, 0], ['leader', 1, 1], ['not recorded', 1, 1]]);
+  assert.equal(s.bySetup[0].net, 7.99);                                        // +18.99 and -11.00, each after its own costs assert.deepEqual(score().bySetup, []);
+});
 test('compared with holding the market: the same money, the same days', () => {
   const s = score({ done: [row()], open: { n: 1, pl: 30 }, equity: 100050, market: { start: 600, last: 606 } });   // the account holds +$20 finished and +$30 still open
   assert.equal(s.market.base, 100000); assert.equal(s.market.usd, 1000); assert.equal(+s.market.pct.toFixed(4), 1);

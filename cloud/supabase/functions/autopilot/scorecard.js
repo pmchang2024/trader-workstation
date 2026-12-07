@@ -35,12 +35,12 @@ export function settleOne(buy, sells = []) {
 }
 
 // Pure. The totals from the finished trades.
-//   done: rows from the database { day, sym, filled_qty, buy_price, exit_price, exit_t, exit_how, score }
+//   done: rows from the database { day, sym, filled_qty, buy_price, exit_price, exit_t, exit_how, score, setup, setup_name }
 //   open: Autopilot trades still held right now { n, pl };  equity: the account's value now;  market: { start, last } prices of the market fund
 export function score({ done = [], open = { n: 0, pl: 0 }, equity = null, market = null, costBps = COST_BPS } = {}) {
   const t = done.filter(r => +r.filled_qty > 0 && +r.buy_price > 0 && +r.exit_price > 0).map(r => {
     const q = +r.filled_qty, buy = +r.buy_price, sell = +r.exit_price, gross = r2((sell - buy) * q), cost = r2((buy + sell) * q * costBps / 1e4);
-    return { day: String(r.day).slice(0, 10), sym: r.sym, how: r.exit_how || 'close', score: r.score == null ? null : +r.score, gross, cost, net: r2(gross - cost), t: Date.parse(r.exit_t) || 0 };
+    return { day: String(r.day).slice(0, 10), sym: r.sym, how: r.exit_how || 'close', score: r.score == null ? null : +r.score, setup: r.setup || r.setup_name || null, setupName: r.setup_name || r.setup || null, gross, cost, net: r2(gross - cost), t: Date.parse(r.exit_t) || 0 };
   }).sort((a, b) => a.t - b.t || (a.sym < b.sym ? -1 : 1));
   const sum = (l, k) => r2(l.reduce((a, x) => a + x[k], 0)), wins = t.filter(x => x.net > 0), losses = t.filter(x => x.net < 0);
   const gross = sum(t, 'gross'), costs = sum(t, 'cost'), net = r2(gross - costs), openPl = r2(+open.pl || 0), total = r2(net + openPl);
@@ -48,6 +48,8 @@ export function score({ done = [], open = { n: 0, pl: 0 }, equity = null, market
   const group = (rows, label) => ({ label, n: rows.length, wins: rows.filter(x => x.net > 0).length, net: sum(rows, 'net') });
   const byScore = [group(t.filter(x => x.score >= 90), '90 and up'), group(t.filter(x => x.score >= 80 && x.score < 90), '80 to 89'), group(t.filter(x => x.score >= 70 && x.score < 80), '70 to 79'),
     group(t.filter(x => x.score != null && x.score < 70), 'under 70'), group(t.filter(x => x.score == null), 'no score kept')].filter(g => g.n);
+  const sm = new Map(); for (const x of t) { const k = x.setup || ''; if (!sm.has(k)) sm.set(k, { label: x.setupName || 'not recorded', rows: [] }); sm.get(k).rows.push(x); }
+  const bySetup = [...sm.values()].map(g => group(g.rows, g.label)).sort((a, b) => (a.label === 'not recorded') - (b.label === 'not recorded') || b.n - a.n || (a.label < b.label ? -1 : 1));   // the kind of pattern that set each trade off
   const ended = {}; for (const x of t) ended[x.how] = (ended[x.how] || 0) + 1;
   const dm = new Map(); for (const x of t) { const d = dm.get(x.day) || { day: x.day, n: 0, net: 0 }; d.n++; d.net = r2(d.net + x.net); dm.set(x.day, d); }
   const pickOne = (l, f) => l.length ? (({ sym, day, net }) => ({ sym, day, net }))(l.reduce(f)) : null;
@@ -60,7 +62,7 @@ export function score({ done = [], open = { n: 0, pl: 0 }, equity = null, market
     avgWin: wins.length ? r2(sum(wins, 'net') / wins.length) : null, avgLoss: losses.length ? r2(sum(losses, 'net') / losses.length) : null,
     gross, costs, net, costBps, open: { n: +open.n || 0, pl: openPl }, total, dip: r2(dip), best: pickOne(t, (a, x) => x.net > a.net ? x : a), worst: pickOne(t, (a, x) => x.net < a.net ? x : a),
     since: t.length ? t.reduce((a, x) => x.day < a ? x.day : a, t[0].day) : null, days: dm.size, lastDays: [...dm.values()].sort((a, b) => a.day < b.day ? 1 : -1).slice(0, 7),
-    byScore, ended, market: vs, enough: ENOUGH, verdict };
+    byScore, bySetup, ended, market: vs, enough: ENOUGH, verdict };
 }
 
 // Autopilot buys the broker knows about but the database has no note of (made by the Mac app's Autopilot, or before this

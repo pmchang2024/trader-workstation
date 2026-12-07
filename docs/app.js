@@ -162,6 +162,9 @@
     $('scoreBy').replaceChildren(...(c.byScore || []).map(g => el('div', 'item',
       el('div', 'head', el('span', '', g.label === 'no score kept' ? 'Trades with no idea score kept' : 'Ideas scoring ' + g.label), el('span', 'num ' + tone(g.net), signed(g.net))),
       el('p', 'sub', `${many(g.n, 'trade')} · ${g.wins} won`))),
+      ...(c.bySetup || []).map(g => el('div', 'item',
+        el('div', 'head', el('span', '', g.label === 'not recorded' ? 'Trades with no setup recorded' : 'Setup: ' + g.label), el('span', 'num ' + tone(g.net), signed(g.net))),
+        el('p', 'sub', `${many(g.n, 'trade')} · ${g.wins} won`))),
       el('div', 'item', el('p', 'sub', `How they ended: ${e.goal || 0} reached the goal · ${e.stop || 0} hit the stop · ${e.close || 0} sold before the close`)));
     $('scoreNote').textContent = 'Practice money. ' + cost + ' Past results do not promise future results.';
   }

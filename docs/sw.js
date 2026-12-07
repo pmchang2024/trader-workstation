@@ -1,7 +1,7 @@
 // Lets the page be installed to the home screen and open even with a weak signal.
 // It only ever handles this folder's own files (the page itself). Requests to Supabase (the login and Autopilot's
 // status) are never touched or stored, so nothing about the account is kept by this file.
-const CACHE = 'tws-phone-v4';
+const CACHE = 'tws-phone-v5';
 const SHELL = ['./', 'index.html', 'app.css', 'app.js', 'config.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

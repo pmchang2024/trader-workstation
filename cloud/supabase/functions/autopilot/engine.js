@@ -136,7 +136,9 @@ export async function tick(h) {
       if (!fresh || fresh.mode !== 'on' || fresh.estop) { mem.gate = false; return; }
       const o = await placeAuto(h, { sym: b.sym, qty: b.qty, stop: b.stop, target: b.target, ref: b.price, day: n.date }); if (o.error) throw new Error(o.error);
       if (!o.dup) {
-        await h.db.saveTrade({ client_order_id: o.cid, day: n.date, sym: b.sym, qty: b.qty, entry: b.price, stop: b.stop, target: b.target, max_loss: b.maxLoss, score: b.score, order_id: o.id || null });
+        const idea = cands.find(i => i.id === b.id) || {};                       // which kind of setup this was, kept so results can be graded by setup later
+        await h.db.saveTrade({ client_order_id: o.cid, day: n.date, sym: b.sym, qty: b.qty, entry: b.price, stop: b.stop, target: b.target, max_loss: b.maxLoss, score: b.score, order_id: o.id || null,
+          setup: idea.setup || null, setup_name: b.setup || null, idea_id: b.id || null });
         await ev('buy', `bought ${b.qty} ${b.sym} near $${money(b.price)} · stop ${money(b.stop)} · goal ${money(b.target)} · max loss $${money(b.maxLoss)} · idea score ${b.score}`, { sym: b.sym, qty: b.qty });
       }
       const w = mem.watch.find(x => x.sym === b.sym); if (w) { w.verdict = 'bought'; w.why = 'bought just now'; }

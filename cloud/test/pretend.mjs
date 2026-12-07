@@ -2,7 +2,7 @@
 // Used by engine.test.mjs and by phone-preview.mjs.
 
 export const T = (h, m) => new Date(Date.UTC(2026, 11, 7, h + 5, m));               // Monday 2026-12-07, New York time (UTC-5 in December)
-export const IDEA = (sym, trigger, score = 80) => ({ id: `${sym}-test`, sym, name: sym, setupName: 'test', score, trigger, stop: +(trigger * .99).toFixed(2), target: +(trigger * 1.02).toFixed(2), risk: +(trigger * .01).toFixed(2) });
+export const IDEA = (sym, trigger, score = 80) => ({ id: `${sym}-test`, sym, name: sym, setup: 'tst', setupName: 'test', score, trigger, stop: +(trigger * .99).toFixed(2), target: +(trigger * 1.02).toFixed(2), risk: +(trigger * .01).toFixed(2) });
 
 export function world(o = {}) {
   let clock = o.at || T(10, 30), seq = 0;
