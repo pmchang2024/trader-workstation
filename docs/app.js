@@ -128,6 +128,47 @@
       if (f.type === 'checkbox') f.checked = !!s.cfg[k]; else f.value = k.startsWith('no_') || k === 'flat_by' ? String(s.cfg[k]).padStart(5, '0') : CAPS[k] ? Math.min(s.cfg[k], CAPS[k]) : s.cfg[k]; }
       follow(); }
     buttons(); clock();
+    const key = (s.today || []).map(t => t.sym + t.status).join() + '|' + (s.positions || []).map(p => p.sym).join();   // a trade opened or finished: look again
+    if (key !== scoreKey || Date.now() - scoreAt > 300000) { scoreKey = key; loadScore(); }
+  }
+
+  // ---------- the scorecard: Autopilot's finished practice trades after an estimate of costs, next to holding the whole market.
+  // It is asked for less often than the status, because it only changes when a trade finishes. ----------
+  const dayText = d => { const x = new Date(d + 'T12:00:00Z'); return isNaN(x) ? String(d) : new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric', year: 'numeric' }).format(x); };
+  const many = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+  let scoreAt = 0, scoreKey = '', scored = false;
+  function renderScore(c) {
+    scored = true;
+    const n = c.n, m = c.market, o = c.open || { n: 0, pl: 0 }, head = $('scoreHead'), say = $('scoreSay');
+    const openText = o.n ? `${many(o.n, 'trade')} still open (${signed(o.pl)} right now)` : '', down = c.brokerError ? 'The practice account could not be reached just now, so open trades and the market comparison are missing.' : '';
+    const cost = `Costs are an estimate (${(c.costBps || 0) / 100}% of every buy and every sell), because the practice account charges nothing.`;
+    if (!n) {
+      head.textContent = 'No finished trades yet'; head.className = 'score';
+      $('scoreSub').textContent = [openText, down].filter(Boolean).join(' · ');
+      $('scoreVs').replaceChildren(); $('scoreStats').replaceChildren(); $('scoreBy').replaceChildren(); say.hidden = true;
+      $('scoreNote').textContent = 'Each Autopilot trade is counted here once it is sold: what it made or lost, next to simply holding the whole market (SPY) instead. ' + cost;
+      return;
+    }
+    head.textContent = signed(c.total) + ' after costs'; head.className = 'score ' + tone(c.total);
+    $('scoreSub').textContent = [`${many(n, 'finished trade')} since ${dayText(c.since)}`, `${c.wins} won, ${c.losses} lost`, openText, down].filter(Boolean).join(' · ');
+    $('scoreVs').replaceChildren(...(m ? [stat('Autopilot', `${signed(c.total)} (${pct(m.autoPct)})`, tone(c.total)), stat('Just holding the market (SPY)', `${signed(m.usd)} (${pct(m.pct)})`, tone(m.usd))] : []));
+    say.textContent = { early: `Too early to judge: ${n} of ${c.enough} finished trades. With this few, luck decides most of it.`,
+      ahead: m ? `Ahead of the market by ${usd(m.diff)} so far.` : '', behind: m ? `Behind the market by ${usd(-m.diff)} so far.` : '',
+      up: 'Ahead overall so far. The market comparison is not available right now.', down: 'Behind overall so far. The market comparison is not available right now.' }[c.verdict] || '';
+    say.hidden = !say.textContent;
+    $('scoreStats').replaceChildren(stat('Trades won', Math.round(c.winRate * 100) + '%'), stat('Average win', c.avgWin == null ? '–' : signed(c.avgWin), c.avgWin == null ? '' : 'gain'),
+      stat('Average loss', c.avgLoss == null ? '–' : signed(c.avgLoss), c.avgLoss == null ? '' : 'loss'), stat('Deepest dip', c.dip > 0 ? '−' + usd(c.dip) : usd(0)), stat('Trading costs counted', '−' + usd(c.costs)));
+    const e = c.ended || {};
+    $('scoreBy').replaceChildren(...(c.byScore || []).map(g => el('div', 'item',
+      el('div', 'head', el('span', '', g.label === 'no score kept' ? 'Trades with no idea score kept' : 'Ideas scoring ' + g.label), el('span', 'num ' + tone(g.net), signed(g.net))),
+      el('p', 'sub', `${many(g.n, 'trade')} · ${g.wins} won`))),
+      el('div', 'item', el('p', 'sub', `How they ended: ${e.goal || 0} reached the goal · ${e.stop || 0} hit the stop · ${e.close || 0} sold before the close`)));
+    $('scoreNote').textContent = 'Practice money. ' + cost + ' Past results do not promise future results.';
+  }
+  async function loadScore() {
+    scoreAt = Date.now();
+    try { renderScore(await call('score')); }
+    catch (e) { if (!scored && !(e && e.signedOut)) { $('scoreHead').textContent = 'The scorecard could not be loaded'; $('scoreHead').className = 'score'; } }
   }
 
   function fail(e, quiet) {
@@ -158,7 +199,7 @@
     finally { $('loginBtn').disabled = false; }
   });
   $('signOut').addEventListener('click', async () => {
-    const t = sess && sess.access_token; keep(null); last = null; show('login'); $('loginErr').hidden = true;
+    const t = sess && sess.access_token; keep(null); last = null; scoreAt = 0; show('login'); $('loginErr').hidden = true;
     if (t) auth('logout', {}, t).catch(() => {});   // tell the server too; the phone has already forgotten the login
   });
   $('bStart').addEventListener('click', () => act('start', null, 'Autopilot is on.'));

@@ -70,6 +70,13 @@ form .btn{margin-top:18px}
 .stat b{font-size:18px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .gain{color:var(--green)} .loss{color:var(--red)}
 
+/* the scorecard */
+.score{font-size:26px;font-weight:800;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.say{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:15px}
+#scoreVs:not(:empty),#scoreStats:not(:empty){margin-top:10px}
+#scoreBy:not(:empty){margin-top:10px;padding-top:12px;border-top:1px solid var(--line)}
+#scoreNote{margin-top:12px}
+
 .list .item{padding:10px 0;border-top:1px solid var(--line)}
 .list .item:first-child{border-top:0;padding-top:0}
 .list .item:last-child{padding-bottom:0}

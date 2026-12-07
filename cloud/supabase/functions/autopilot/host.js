@@ -27,6 +27,11 @@ export function makeHost(env) {
     for (const [k, d] of Object.entries(m)) { const t = d?.latestTrade, p = +t?.p; if (p > 0 && now - Date.parse(t.t) < 15 * 60000) out[k] = p; }
     return out;
   }
+  // Daily prices of the market fund since a day, adjusted for splits and dividends, from the same free feed: that day's opening price and the latest close.
+  async function market(sym, day) {
+    const j = await alpacaAt(DATA, 'GET', `/v2/stocks/${encodeURIComponent(sym)}/bars?timeframe=1Day&start=${encodeURIComponent(day)}&adjustment=all&feed=iex&limit=1000&sort=asc`), b = j?.bars || [];
+    return b.length ? { start: +b[0].o, last: +b.at(-1).c, from: b[0].t, to: b.at(-1).t } : null;
+  }
   let cache = { at: 0, data: null };
   async function ideas() {
     if (Date.now() - cache.at < 4 * 60000) return cache.data;
@@ -44,9 +49,10 @@ export function makeHost(env) {
   }
   return {
     keys: !!(key && secret), now: () => new Date(), sleep: ms => new Promise(ok => setTimeout(ok, ms)),
-    alpaca: (method, p, body) => alpacaAt(PAPER, method, p, body), prices, ideas, owner, cronToken: () => rpc('ap_cron_token'),
+    alpaca: (method, p, body) => alpacaAt(PAPER, method, p, body), prices, market, ideas, owner, cronToken: () => rpc('ap_cron_token'),
     db: { state: () => rpc('ap_get_state'), claim: () => rpc('ap_claim'), patch: p => rpc('ap_patch', { p }), events: n => rpc('ap_recent_events', { n }),
       event: (kind, body, x = {}) => rpc('ap_event', { k: kind, b: String(body).slice(0, 500), s: x.sym || null, q: x.qty ?? null }),
-      trades: d => rpc('ap_trades_for', { d }), saveTrade: r => rpc('ap_trade_save', { r }) },
+      trades: d => rpc('ap_trades_for', { d }), saveTrade: r => rpc('ap_trade_save', { r }),
+      openTrades: n => rpc('ap_trades_open', { n }), settleTrade: r => rpc('ap_trade_settle', { r }), doneTrades: () => rpc('ap_trades_done') },
   };
 }

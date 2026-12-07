@@ -19,6 +19,11 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const began = Date.now(), START = T(10, 30).getTime();
 const W = world({ at: new Date(START), ideas: { ideas: [IDEA('NVDA', 142.5, 86), IDEA('AMD', 171.2, 81), IDEA('MSFT', 448, 77), IDEA('PLTR', 71.4, 74)] }, prices: { NVDA: 142.1, AMD: 169.9, MSFT: 452.6, PLTR: 70.3, AAPL: 229.45 } });
 W.positions.push({ symbol: 'AAPL', qty: '10', avg_entry_price: '228.10', current_price: '229.45', market_value: '2294.50', unrealized_pl: '13.50', unrealized_plpc: '0.0059' });
+// some finished trades from the week before, so the scorecard has something to show
+[['MSFT', 20, 440, 446.2, 'goal', 82], ['AMD', 50, 168, 166.3, 'stop', 76], ['NVDA', 60, 139, 141.8, 'goal', 91], ['PLTR', 120, 70, 70.4, 'close', 73], ['AVGO', 15, 232, 229.7, 'stop', 84], ['COST', 2, 1108.25, 1106.18, 'close', null]]
+  .forEach(([sym, q, buy, sell, how, score], i) => { const day = `2026-12-0${1 + (i >> 1)}`;
+    W.trades.set(`twsauto-${day.replaceAll('-', '')}-${sym}`, { client_order_id: `twsauto-${day.replaceAll('-', '')}-${sym}`, day, sym, qty: q, score, settled: true, filled_qty: q, buy_price: buy, exit_price: sell, exit_t: `${day}T${15 + i}:00:00Z`, exit_how: how, pl: (sell - buy) * q }); });
+W.market = { start: 734.21, last: 728.16 };
 setInterval(() => {
   W.set(new Date(START + Date.now() - began));
   for (const s of Object.keys(W.prices)) W.prices[s] = +(W.prices[s] * (1 + (Math.random() - .42) * .0012)).toFixed(2);   // prices wander, mostly up

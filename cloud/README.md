@@ -22,7 +22,7 @@ The rules are the Mac app's rules, copied word for word into `rules.js`; `test/r
 ## Deploy
 
 1. **Make a Supabase project** (free plan) at supabase.com.
-2. **Create the tables and the schedule.** In the dashboard open SQL Editor, paste `supabase/migrations/001_cloud_autopilot.sql`, and run it.
+2. **Create the tables and the schedule.** In the dashboard open SQL Editor, paste `supabase/migrations/001_cloud_autopilot.sql`, and run it. Then do the same with `supabase/migrations/002_scorecard.sql` (the scorecard's record of how each trade ended).
 3. **Tell the schedule where the engine lives** (use your own project's address):
    ```sql
    update public.ap_private set fn_url = 'https://YOUR-PROJECT-REF.supabase.co/functions/v1/autopilot' where id = 1;
@@ -69,6 +69,7 @@ The phone page has no secrets. `docs/config.js` holds the project address and th
 - The cloud checks every 30 seconds (the Mac app checks every 20).
 - Prices come from Alpaca's free feed (one exchange, IEX), so the last price can trail the wider market a little. A price older than 15 minutes counts as no price.
 - Ideas older than 30 hours count as stale, and Autopilot waits for the next research run.
+- **Scorecard:** the phone page shows what Autopilot's finished practice trades add up to. Each trade's ending (sold at its goal, at its stop, or before the close) is read from Alpaca and written into the database once, so the record is kept even if the practice account is reset. Every Autopilot-tagged trade in the practice account is counted, including ones the Mac app's Autopilot made (those have no idea score). Three things keep it honest: an estimate of trading costs is taken off every trade (0.05% of each buy and each sell, because the practice account charges nothing and fills at ideal prices), the total is shown next to the same money simply held in SPY since the first trade (daily prices from Alpaca's free feed, adjusted for dividends), and it says "too early to judge" until 30 trades have finished. Results are also grouped by idea score, which is the first input for teaching the research which scores to trust. It measures only; it does not change any score or Rule by itself.
 - **Money limits that follow the balance:** tick "Size the money limits to my account balance" in the Rules and the dollar limits are worked out from the account at the start of each day instead of typed in: a share of the account at risk on one trade (1% to start, 5% at most), a share at which buying stops for the day (5% to start, 20% at most), and how much of the account it may use (100% to start). The Mac app does not have this.
 - Autopilot trades in the regular session only (9:30 a.m. to 4:00 p.m. New York time, from Alpaca's own clock). Its buys are market orders with a stop and a goal attached, and Alpaca accepts only plain limit orders before the open, after the close and overnight, so those hours would mean trading with no stop at the broker.
 - The cloud Rules start from the defaults. Set them on the phone; they are separate from the Mac app's Rules.
@@ -83,7 +84,10 @@ node cloud/test/engine.test.mjs
 node cloud/test/rules_parity.mjs
 ```
 ```bash
+node cloud/test/scorecard.test.mjs
+```
+```bash
 node cloud/test/phone-preview.mjs
 ```
 
-The first runs the engine against a pretend broker (restart in the middle of a buy, emergency stop mid-check, every limit). The second compares the cloud rules with the Mac app's. The third serves the phone page at http://localhost:8795 with a pretend login and a pretend account.
+The first runs the engine against a pretend broker (restart in the middle of a buy, emergency stop mid-check, every limit). The second compares the cloud rules with the Mac app's. The third checks the scorecard's sums with made-up trades. The fourth serves the phone page at http://localhost:8795 with a pretend login and a pretend account.

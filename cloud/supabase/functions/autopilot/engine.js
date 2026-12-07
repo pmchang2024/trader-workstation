@@ -5,6 +5,7 @@
 // Practice account only: the cloud host can only reach Alpaca's paper address (see host.js), and every order carries the
 // "twsauto-" tag with a fixed name per stock per day, so Alpaca itself refuses a second copy of the same order.
 import { HARD_ORDER_SHARE, HARD_POSITION_PCT, ny, hm, money, tick as px, clean, cleanScore, limits, look, pick } from './rules.js';
+import { settle, scorecard } from './scorecard.js';
 
 const AUTO = 'twsauto-', SYM = /^[A-Z][A-Z0-9.]{0,9}$/;
 const nyDay = d => ny(new Date(d)).date;
@@ -97,6 +98,7 @@ export async function tick(h) {
     if (!clock.is_open) {                                                         // sleep until the open (checked again at least every 6 hours)
       const open = Date.parse(clock.next_open), cap = now.getTime() + 6 * 36e5;
       patch.next_check = new Date(isFinite(open) ? Math.min(open, cap) : cap).toISOString();
+      await settle(h).catch(() => 0);                                           // the day is over: write down how each of Autopilot's trades ended, for the scorecard
       return hold('waiting for the market to open');
     }
     const shift = Math.max(0, 960 - ny(new Date(clock.next_close)).min), at = k => hm(cfg[k]) - shift;   // the exchange's own clock: rule times move earlier on an early close
@@ -176,6 +178,7 @@ export async function status(h) {
 export async function control(h, action, body = {}) {
   const s = await h.db.state(), ev = (kind, text, extra) => h.db.event(kind, text, extra);
   if (action === 'status') return status(h);
+  if (action === 'score') return scorecard(h);
   if (action === 'start') {
     if (s.estop) throw bad('The emergency stop is set. Reset it before starting again.');
     if (!h.keys) throw bad('The Alpaca practice keys are not set on the server yet.');

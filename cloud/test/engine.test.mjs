@@ -133,4 +133,45 @@ await test('status shows the account, positions with their stop and goal, and ne
   await assert.rejects(control(W.h, 'sell-everything'), /Unknown action/);
   assert.equal((await status(W.h)).mode, 'on');
 });
+await test('scorecard: a trade that reached its goal is written down once and counted after costs', async () => {
+  const W = world({ ideas: { ideas: [IDEA('NVDA', 100, 86)] }, prices: { NVDA: 100.2 } });
+  await control(W.h, 'start');
+  let s = await control(W.h, 'score');
+  assert.equal(s.n, 0); assert.equal(s.verdict, 'none'); assert.equal(s.open.n, 1, 'the trade is still open');
+  W.set(T(11, 15)); W.hit('NVDA', 'tp', 102);
+  const posts = W.posts; s = await control(W.h, 'score');
+  assert.equal(W.posts, posts, 'the scorecard only reads');
+  const row = W.trades.get('twsauto-20261207-NVDA');
+  assert.equal(row.settled, true); assert.equal(row.exit_how, 'goal'); assert.equal(row.buy_price, 100.2); assert.equal(row.exit_price, 102); assert.equal(row.pl, 43.2);   // 24 shares
+  assert.equal(s.n, 1); assert.equal(s.wins, 1); assert.equal(s.gross, 43.2); assert.equal(s.costs, 2.43); assert.equal(s.net, 40.77); assert.equal(s.open.n, 0);
+  assert.equal(s.verdict, 'early'); assert.equal(s.since, '2026-12-07'); assert.deepEqual(s.byScore.map(g => g.label), ['80 to 89']); assert.equal(s.market.sym, 'SPY');
+  row.exit_price = 999; s = await control(W.h, 'score');
+  assert.equal(s.n, 1); assert.equal(row.exit_price, 999, 'a finished trade is never worked out a second time');
+});
+await test('scorecard: trades sold before the close are written down by the first check after the market shuts', async () => {
+  const W = world({ ideas: { ideas: [IDEA('NVDA', 100)] }, prices: { NVDA: 100.2 } });
+  await control(W.h, 'start'); W.prices.NVDA = 99.7; W.set(T(15, 56)); await tick(W.h);
+  assert.equal(W.trades.get('twsauto-20261207-NVDA').settled, undefined);
+  W.open = false; W.set(T(16, 1)); await tick(W.h);
+  const row = W.trades.get('twsauto-20261207-NVDA');
+  assert.equal(row.settled, true); assert.equal(row.exit_how, 'close'); assert.equal(row.pl, -12);
+  const s = await control(W.h, 'score'); assert.equal(s.losses, 1); assert.deepEqual(s.ended, { close: 1 });
+});
+await test('scorecard: an Autopilot trade the database never heard of is found at the broker and counted', async () => {
+  const W = world({ ideas: { ideas: [IDEA('NVDA', 100)] }, prices: { NVDA: 100.2 } });
+  await control(W.h, 'start'); W.hit('NVDA', 'sl', 99); W.trades.clear();       // as if the Mac app's Autopilot had made the trade
+  W.orders.unshift({ id: 'mine', client_order_id: 'tws-123', symbol: 'AAPL', side: 'buy', type: 'market', qty: '5', filled_qty: '5', filled_avg_price: '200', status: 'filled', submitted_at: T(10, 0).toISOString(), filled_at: T(10, 0).toISOString() });
+  const s = await control(W.h, 'score');
+  assert.equal(s.n, 1, 'your own trades are not Autopilot trades'); assert.equal(s.losses, 1); assert.deepEqual(s.byScore.map(g => g.label), ['no score kept']);
+  assert.equal(W.trades.get('twsauto-20261207-NVDA').exit_how, 'stop'); assert.equal(W.trades.has('tws-123'), false);
+});
+await test('scorecard: still answers with no keys, with the broker down, or with no market prices', async () => {
+  const W = world({ keys: false }); let s = await control(W.h, 'score');
+  assert.equal(s.n, 0); assert.equal(s.market, null); assert.equal(W.calls.length, 0);
+  const V = world({ ideas: { ideas: [IDEA('NVDA', 100)] }, prices: { NVDA: 100.2 }, market: null });
+  await control(V.h, 'start'); V.hit('NVDA', 'tp', 102); s = await control(V.h, 'score');
+  assert.equal(s.n, 1); assert.equal(s.market, null);
+  V.h.alpaca = async () => { throw new Error('broker is down'); }; s = await control(V.h, 'score');
+  assert.equal(s.n, 1, 'finished trades come from the database'); assert.match(s.brokerError, /broker is down/);
+});
 console.log(`\n${n} checks passed`);
